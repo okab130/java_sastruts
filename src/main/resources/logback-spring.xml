@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <!--
+      Logback 設定ファイル
+      旧: Log4j 1.x (log4j.properties) に相当
+      
+      主な変更点:
+      - log4j.properties → logback-spring.xml
+      - log4j.appender.*  → <appender> タグ
+      - log4j.logger.*    → <logger> タグ
+      - Log4j 2.x の脆弱性（Log4Shell）を回避するため Logback を使用
+    -->
+
+    <!-- Spring Boot のプロファイルごとに設定を切り替え -->
+    <springProfile name="default,dev">
+        <!-- ==========================================
+             開発環境: コンソール出力（カラー付き）
+             ========================================== -->
+        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder>
+                <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+                <charset>UTF-8</charset>
+            </encoder>
+        </appender>
+
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+        <logger name="com.example.app" level="DEBUG"/>
+        <logger name="org.springframework.web" level="DEBUG"/>
+        <logger name="org.mybatis" level="DEBUG"/>
+    </springProfile>
+
+    <springProfile name="prod">
+        <!-- ==========================================
+             本番環境: ファイル出力（ローテーション付き）
+             旧: log4j.appender.FILE=RollingFileAppender に相当
+             ========================================== -->
+        <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+            <file>/var/log/myapp/application.log</file>
+            <encoder>
+                <!-- JSON形式で出力（ログ集約ツールとの連携を考慮）-->
+                <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{50} - %msg%n</pattern>
+                <charset>UTF-8</charset>
+            </encoder>
+            <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+                <!-- 日次ローテーション、30日分保持 -->
+                <fileNamePattern>/var/log/myapp/application.%d{yyyy-MM-dd}.log.gz</fileNamePattern>
+                <maxHistory>30</maxHistory>
+                <totalSizeCap>1GB</totalSizeCap>
+            </rollingPolicy>
+        </appender>
+
+        <!-- エラーログ専用ファイル -->
+        <appender name="ERROR_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+            <file>/var/log/myapp/error.log</file>
+            <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+                <level>ERROR</level>
+            </filter>
+            <encoder>
+                <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{50} - %msg%n</pattern>
+                <charset>UTF-8</charset>
+            </encoder>
+            <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+                <fileNamePattern>/var/log/myapp/error.%d{yyyy-MM-dd}.log.gz</fileNamePattern>
+                <maxHistory>90</maxHistory>
+            </rollingPolicy>
+        </appender>
+
+        <root level="INFO">
+            <appender-ref ref="FILE"/>
+            <appender-ref ref="ERROR_FILE"/>
+        </root>
+        <logger name="com.example.app" level="INFO"/>
+    </springProfile>
+</configuration>

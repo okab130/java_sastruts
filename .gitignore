@@ -1,0 +1,28 @@
+# Maven
+target/
+*.class
+*.jar
+*.war
+*.ear
+
+# IDE
+.idea/
+*.iml
+.eclipse/
+.settings/
+.classpath
+.project
+
+# OS
+.DS_Store
+Thumbs.db
+
+# ログ・レポート（移行作業中に生成されるもの）
+target/migration-reports/
+target/db-migration-logs/
+target/javax-backup-*/
+target/jmeter/
+
+# 機密情報
+*.env
+*.secret

@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!--
+  ユーザー MyBatis SQLマッパー
+  旧: S2Dao の @SQL アノテーション または SQL ファイル（UserDao_findXxx.sql）に相当
+
+  S2Dao との主な違い:
+  - S2Dao の "/*パラメータ名*/" 記法 → MyBatis の "#{パラメータ名}" 記法
+  - S2Dao の "IF" コメント記法 → MyBatis の <if test="..."> タグ
+  - S2Dao の自動CRUD       → MyBatis は手書き（またはMBG自動生成）
+  - Oracle 11g の ROWNUM  → Oracle 21c の OFFSET/FETCH を使用
+-->
+<mapper namespace="com.example.app.repository.UserMapper">
+
+    <!-- ResultMap: Oracle のカラム名（大文字）→ Java フィールド名（キャメルケース）マッピング -->
+    <resultMap id="UserResultMap" type="com.example.app.entity.User">
+        <id     property="userId"       column="USER_ID"/>
+        <result property="userName"     column="USER_NAME"/>
+        <result property="email"        column="EMAIL"/>
+        <result property="passwordHash" column="PASSWORD_HASH"/>
+        <result property="department"   column="DEPARTMENT"/>
+        <result property="enabled"      column="ENABLED"
+                javaType="java.lang.Boolean" jdbcType="NUMERIC"/>
+        <result property="createdAt"    column="CREATED_AT"/>
+        <result property="updatedAt"    column="UPDATED_AT"/>
+    </resultMap>
+
+    <!-- ===================================================================
+         SELECT
+         =================================================================== -->
+
+    <!--
+      全件取得（有効ユーザーのみ）
+      旧 S2Dao: @SQL("SELECT * FROM USERS WHERE ENABLED = 1 ORDER BY USER_NAME")
+    -->
+    <select id="findAll" resultMap="UserResultMap">
+        SELECT
+            USER_ID,
+            USER_NAME,
+            EMAIL,
+            PASSWORD_HASH,
+            DEPARTMENT,
+            ENABLED,
+            CREATED_AT,
+            UPDATED_AT
+        FROM MYAPP.USERS
+        WHERE ENABLED = 1
+        ORDER BY USER_NAME
+    </select>
+
+    <!--
+      主キー検索
+      旧 S2Dao: @SQL("SELECT * FROM USERS WHERE USER_ID = /*userId*/0")
+      MyBatis:  #{userId} に変更（型安全・SQLインジェクション対策済み）
+    -->
+    <select id="findById" parameterType="Long" resultMap="UserResultMap">
+        SELECT
+            USER_ID,
+            USER_NAME,
+            EMAIL,
+            PASSWORD_HASH,
+            DEPARTMENT,
+            ENABLED,
+            CREATED_AT,
+            UPDATED_AT
+        FROM MYAPP.USERS
+        WHERE USER_ID = #{userId}
+    </select>
+
+    <!--
+      動的条件検索（旧 S2Dao の IF コメント記法 → MyBatis <if> タグ）
+
+      旧 S2Dao:
+        SELECT * FROM USERS WHERE ENABLED = 1
+        -- IF userName != null
+        AND USER_NAME LIKE /*userName*/'' ESCAPE '\'
+        -- IF department != null
+        AND DEPARTMENT = /*department*/''
+
+      MyBatis:
+        <if test="..."> タグを使用
+    -->
+    <select id="search" resultMap="UserResultMap">
+        SELECT
+            USER_ID,
+            USER_NAME,
+            EMAIL,
+            DEPARTMENT,
+            ENABLED,
+            CREATED_AT,
+            UPDATED_AT
+        FROM MYAPP.USERS
+        WHERE ENABLED = 1
+        <if test="userName != null and userName != ''">
+            AND USER_NAME LIKE #{userName} ESCAPE '\'
+        </if>
+        <if test="department != null and department != ''">
+            AND DEPARTMENT = #{department}
+        </if>
+        ORDER BY USER_NAME
+    </select>
+
+    <!--
+      ページング検索
+      旧 Oracle 11g: WHERE ROWNUM <= n  または  外側でROWNUMフィルタ
+      新 Oracle 21c: OFFSET n ROWS FETCH FIRST n ROWS ONLY（ANSI SQL:2008準拠）
+    -->
+    <select id="findWithPaging" resultMap="UserResultMap">
+        SELECT
+            USER_ID,
+            USER_NAME,
+            EMAIL,
+            DEPARTMENT,
+            ENABLED,
+            CREATED_AT,
+            UPDATED_AT
+        FROM MYAPP.USERS
+        WHERE ENABLED = 1
+        ORDER BY USER_NAME
+        OFFSET #{offset} ROWS FETCH FIRST #{limit} ROWS ONLY
+    </select>
+
+    <!-- ===================================================================
+         INSERT
+         =================================================================== -->
+
+    <!--
+      ユーザー登録
+      旧 S2Dao: insert() メソッド（自動生成SQL）
+      Oracle 21c: RETURNING INTO で採番値を取得（旧来のシーケンス.NEXTVAL方式も使用可）
+    -->
+    <insert id="insert" parameterType="com.example.app.entity.User"
+            useGeneratedKeys="false">
+        <selectKey keyProperty="userId" order="BEFORE" resultType="Long">
+            SELECT MYAPP.USERS_SEQ.NEXTVAL FROM DUAL
+        </selectKey>
+        INSERT INTO MYAPP.USERS (
+            USER_ID,
+            USER_NAME,
+            EMAIL,
+            PASSWORD_HASH,
+            DEPARTMENT,
+            ENABLED,
+            CREATED_AT,
+            UPDATED_AT
+        ) VALUES (
+            #{userId},
+            #{userName},
+            #{email},
+            #{passwordHash},
+            #{department},
+            1,
+            SYSTIMESTAMP,
+            SYSTIMESTAMP
+        )
+    </insert>
+
+    <!-- ===================================================================
+         UPDATE
+         =================================================================== -->
+
+    <!--
+      ユーザー更新（動的UPDATE）
+      旧 S2Dao: update() メソッド（自動生成SQL）
+      MyBatis: <set> タグでNULLスキップ・末尾カンマ自動除去
+    -->
+    <update id="update" parameterType="com.example.app.entity.User">
+        UPDATE MYAPP.USERS
+        <set>
+            <if test="userName != null">USER_NAME = #{userName},</if>
+            <if test="email != null">EMAIL = #{email},</if>
+            <if test="department != null">DEPARTMENT = #{department},</if>
+            UPDATED_AT = SYSTIMESTAMP
+        </set>
+        WHERE USER_ID = #{userId}
+    </update>
+
+    <!-- ===================================================================
+         DELETE
+         =================================================================== -->
+
+    <!--
+      論理削除（ENABLED = 0 に更新）
+      旧 S2Dao: delete() メソッド（自動生成SQL）
+    -->
+    <update id="deleteLogically" parameterType="Long">
+        UPDATE MYAPP.USERS
+        SET ENABLED = 0,
+            UPDATED_AT = SYSTIMESTAMP
+        WHERE USER_ID = #{userId}
+    </update>
+
+</mapper>
