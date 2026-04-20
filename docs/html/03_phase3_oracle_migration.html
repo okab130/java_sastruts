@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phase3: Oracle移行 - SAStruts移行ガイド</title>
+<style>
+:root {
+  --primary: #0969da;
+  --primary-dark: #0550ae;
+  --bg: #ffffff;
+  --bg-secondary: #f6f8fa;
+  --bg-tertiary: #eef1f5;
+  --text: #1f2328;
+  --text-secondary: #656d76;
+  --border: #d0d7de;
+  --code-bg: #f0f3f6;
+  --accent-green: #1a7f37;
+  --accent-red: #cf222e;
+  --accent-orange: #bc4c00;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-md: 0 4px 6px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.06);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans JP', Helvetica, Arial, sans-serif;
+  color: var(--text);
+  background: var(--bg-secondary);
+  line-height: 1.7;
+  font-size: 15px;
+}
+
+/* ── サイドバー ── */
+.layout { display: flex; min-height: 100vh; }
+
+.sidebar {
+  width: 280px;
+  min-width: 280px;
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+  padding: 24px 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  z-index: 10;
+}
+
+.sidebar-header {
+  padding: 0 20px 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+
+.sidebar-header h2 {
+  font-size: 16px;
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sidebar-header h2::before {
+  content: '🔄';
+  font-size: 20px;
+}
+
+.sidebar-header p {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.sidebar nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  text-decoration: none;
+  color: var(--text);
+  font-size: 13.5px;
+  border-left: 3px solid transparent;
+  transition: all .15s;
+}
+
+.sidebar nav a:hover {
+  background: var(--bg-secondary);
+  color: var(--primary);
+}
+
+.sidebar nav a.active {
+  background: #ddf4ff;
+  color: var(--primary);
+  border-left-color: var(--primary);
+  font-weight: 600;
+}
+
+.sidebar nav a .badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 24px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.badge-overview { background: #6e7781; }
+.badge-phase1  { background: #0969da; }
+.badge-phase2  { background: #8250df; }
+.badge-phase3  { background: #bf3989; }
+.badge-phase4  { background: #bc4c00; }
+.badge-phase5  { background: #1a7f37; }
+.badge-phase6  { background: #cf222e; }
+.badge-spec    { background: #0550ae; }
+.badge-table   { background: #6e7781; }
+
+/* ── メインコンテンツ ── */
+.main {
+  flex: 1;
+  padding: 40px 48px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.content-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 48px 56px;
+  box-shadow: var(--shadow);
+}
+
+/* ── 見出し ── */
+.content-card h1 {
+  font-size: 28px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--primary);
+  margin-bottom: 28px;
+  color: var(--text);
+}
+
+.content-card h2 {
+  font-size: 22px;
+  margin-top: 40px;
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+
+.content-card h3 {
+  font-size: 18px;
+  margin-top: 28px;
+  margin-bottom: 12px;
+  color: var(--primary-dark);
+}
+
+.content-card h4 {
+  font-size: 15px;
+  margin-top: 20px;
+  margin-bottom: 8px;
+  color: var(--text);
+}
+
+/* ── テーブル ── */
+.content-card table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0 24px;
+  font-size: 14px;
+}
+
+.content-card thead th {
+  background: var(--bg-tertiary);
+  padding: 10px 14px;
+  text-align: left;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.content-card tbody td {
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.content-card tbody tr:nth-child(even) {
+  background: var(--bg-secondary);
+}
+
+.content-card tbody tr:hover {
+  background: #ddf4ff;
+}
+
+/* ── コードブロック ── */
+.content-card pre {
+  background: #1b1f23;
+  color: #e6edf3;
+  border-radius: 8px;
+  padding: 18px 22px;
+  overflow-x: auto;
+  margin: 14px 0 20px;
+  font-size: 13px;
+  line-height: 1.55;
+  box-shadow: var(--shadow);
+}
+
+.content-card code {
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 0.9em;
+}
+
+.content-card :not(pre) > code {
+  background: var(--code-bg);
+  padding: 2px 7px;
+  border-radius: 5px;
+  color: #0550ae;
+  border: 1px solid #d0d7de;
+}
+
+/* ── リスト ── */
+.content-card ul, .content-card ol {
+  margin: 8px 0 16px;
+  padding-left: 28px;
+}
+
+.content-card li {
+  margin-bottom: 5px;
+}
+
+/* ── 段落 ── */
+.content-card p {
+  margin-bottom: 14px;
+}
+
+/* ── 引用 ── */
+.content-card blockquote {
+  border-left: 4px solid var(--primary);
+  background: #ddf4ff;
+  padding: 14px 20px;
+  margin: 16px 0;
+  border-radius: 0 8px 8px 0;
+  color: #24292f;
+}
+
+.content-card blockquote p {
+  margin-bottom: 4px;
+}
+
+/* ── hr ── */
+.content-card hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 32px 0;
+}
+
+/* ── リンク ── */
+.content-card a {
+  color: var(--primary);
+  text-decoration: none;
+}
+.content-card a:hover {
+  text-decoration: underline;
+}
+
+/* ── ナビゲーション (前へ/次へ) ── */
+.page-nav {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 40px;
+  gap: 16px;
+}
+
+.page-nav a {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-decoration: none;
+  color: var(--text);
+  min-width: 200px;
+  transition: all .15s;
+  box-shadow: var(--shadow);
+}
+
+.page-nav a:hover {
+  border-color: var(--primary);
+  box-shadow: var(--shadow-md);
+}
+
+.page-nav a .label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.page-nav a .title {
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.page-nav .next { text-align: right; margin-left: auto; }
+
+/* ── フッター ── */
+.footer {
+  text-align: center;
+  padding: 20px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 40px;
+}
+
+/* ── ASCII art / diagram ── */
+.content-card pre code {
+  color: #e6edf3;
+}
+
+/* ── レスポンシブ ── */
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .main { padding: 20px 16px; }
+  .content-card { padding: 24px 20px; }
+}
+
+@media print {
+  .sidebar { display: none; }
+  .main { padding: 0; max-width: 100%; }
+  .content-card { box-shadow: none; border: none; padding: 0; }
+  .page-nav { display: none; }
+}
+
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h2>移行ガイド</h2>
+      <p>SAStruts → Spring Boot 3.x</p>
+    </div>
+    <nav>
+      <a href="index.html"><span class="badge badge-overview">概要</span>移行ガイド概要</a>
+<a href="01_phase1_investigation.html"><span class="badge badge-phase1">P1</span>Phase1: 事前調査</a>
+<a href="02_phase2_java_migration.html"><span class="badge badge-phase2">P2</span>Phase2: Java移行</a>
+<a href="03_phase3_oracle_migration.html" class="active"><span class="badge badge-phase3">P3</span>Phase3: Oracle移行</a>
+<a href="04_phase4_fw_migration.html"><span class="badge badge-phase4">P4</span>Phase4: FW移行</a>
+<a href="05_phase5_testing.html"><span class="badge badge-phase5">P5</span>Phase5: テスト</a>
+<a href="06_phase6_cutover.html"><span class="badge badge-phase6">P6</span>Phase6: カットオーバー</a>
+<a href="java_conversion_spec.html"><span class="badge badge-spec">仕様</span>Java変換仕様書</a>
+<a href="mapping_table.html"><span class="badge badge-table">表</span>対応表</a>
+    </nav>
+  </aside>
+  <div class="main">
+    <div class="content-card">
+      <h1 id="3-oracle-11g-oracle-21c23c">フェーズ3: Oracle 11g → Oracle 21c/23c 移行手順</h1>
+<h2 id="oracle">Oracle バージョン比較</h2>
+<table>
+<thead>
+<tr>
+<th>機能</th>
+<th>Oracle 11g</th>
+<th>Oracle 21c</th>
+<th>Oracle 23c</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JSON ネイティブ型</td>
+<td>なし</td>
+<td>あり</td>
+<td>あり（強化）</td>
+</tr>
+<tr>
+<td>FETCH FIRST（ページング）</td>
+<td>なし</td>
+<td>あり</td>
+<td>あり</td>
+</tr>
+<tr>
+<td>Invisible Columns</td>
+<td>なし</td>
+<td>あり</td>
+<td>あり</td>
+</tr>
+<tr>
+<td>Blockchain Tables</td>
+<td>なし</td>
+<td>あり</td>
+<td>あり</td>
+</tr>
+<tr>
+<td>SQL Domains</td>
+<td>なし</td>
+<td>なし</td>
+<td><strong>あり（新機能）</strong></td>
+</tr>
+<tr>
+<td>True Cache</td>
+<td>なし</td>
+<td>なし</td>
+<td><strong>あり（新機能）</strong></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="3-1">3-1. 非互換チェックの実行</h2>
+<div class="highlight"><pre><span></span><code><span class="c1"># Oracle 非互換SQL 検出スクリプトを実行（新環境のOracle 21c/23c で実行）</span>
+sqlplus<span class="w"> </span>system/password@new_db<span class="w"> </span>@scripts/check_oracle_incompatible_sql.sql
+
+<span class="c1"># レポート確認</span>
+cat<span class="w"> </span>target/migration-reports/oracle_incompatible_check.log
+</code></pre></div>
+
+<hr />
+<h2 id="3-2-jdbc">3-2. JDBCドライバの更新</h2>
+<div class="highlight"><pre><span></span><code><span class="cm">&lt;!-- pom.xml: ojdbc6（11g用）→ ojdbc11（21c/23c用）--&gt;</span>
+<span class="cm">&lt;!-- 変更前 --&gt;</span>
+<span class="nt">&lt;dependency&gt;</span>
+<span class="w">    </span><span class="nt">&lt;groupId&gt;</span>com.oracle<span class="nt">&lt;/groupId&gt;</span>
+<span class="w">    </span><span class="nt">&lt;artifactId&gt;</span>ojdbc6<span class="nt">&lt;/artifactId&gt;</span>
+<span class="w">    </span><span class="nt">&lt;version&gt;</span>11.2.0.3<span class="nt">&lt;/version&gt;</span>
+<span class="nt">&lt;/dependency&gt;</span>
+
+<span class="cm">&lt;!-- 変更後 --&gt;</span>
+<span class="nt">&lt;dependency&gt;</span>
+<span class="w">    </span><span class="nt">&lt;groupId&gt;</span>com.oracle.database.jdbc<span class="nt">&lt;/groupId&gt;</span>
+<span class="w">    </span><span class="nt">&lt;artifactId&gt;</span>ojdbc11<span class="nt">&lt;/artifactId&gt;</span>
+<span class="w">    </span><span class="nt">&lt;version&gt;</span>23.4.0.24.05<span class="nt">&lt;/version&gt;</span>
+<span class="nt">&lt;/dependency&gt;</span>
+</code></pre></div>
+
+<hr />
+<h2 id="3-3-sql">3-3. 非互換SQL の修正</h2>
+<h3 id="a-ansi-leftright-join">(a) (+) 外部結合 → ANSI LEFT/RIGHT JOIN</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">-- ■ 変換前（Oracle 11g 独自記法）</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">ORDER_ID</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">CUSTOMER_NAME</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">ORDERS</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">CUSTOMERS</span><span class="w"> </span><span class="n">b</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">CUSTOMER_ID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">CUSTOMER_ID</span><span class="p">(</span><span class="o">+</span><span class="p">);</span>
+
+<span class="c1">-- ■ 変換後（ANSI 標準・Oracle 21c 推奨）</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">ORDER_ID</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">CUSTOMER_NAME</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">ORDERS</span><span class="w"> </span><span class="n">a</span>
+<span class="k">LEFT</span><span class="w"> </span><span class="k">OUTER</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">CUSTOMERS</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">CUSTOMER_ID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">CUSTOMER_ID</span><span class="p">;</span>
+</code></pre></div>
+
+<h3 id="b-rownum-fetch-first">(b) ROWNUM ページング → FETCH FIRST</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">-- ■ 変換前（Oracle 11g のページング）</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="n">ROWNUM</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">RN</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="p">.</span><span class="o">*</span>
+<span class="w">    </span><span class="k">FROM</span><span class="w"> </span><span class="p">(</span>
+<span class="w">        </span><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">ORDERS</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">ORDER_DATE</span>
+<span class="w">    </span><span class="p">)</span><span class="w"> </span><span class="n">T</span>
+<span class="w">    </span><span class="k">WHERE</span><span class="w"> </span><span class="n">ROWNUM</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">20</span>
+<span class="p">)</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">RN</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span>
+
+<span class="c1">-- ■ 変換後（Oracle 12c以降、21c 推奨）</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">ORDERS</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">ORDER_DATE</span>
+<span class="k">OFFSET</span><span class="w"> </span><span class="mi">10</span><span class="w"> </span><span class="k">ROWS</span><span class="w"> </span><span class="k">FETCH</span><span class="w"> </span><span class="k">FIRST</span><span class="w"> </span><span class="mi">10</span><span class="w"> </span><span class="k">ROWS</span><span class="w"> </span><span class="k">ONLY</span><span class="p">;</span>
+</code></pre></div>
+
+<h3 id="c-long-clob">(c) LONG 型 → CLOB への移行</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">-- LONG 型カラムを CLOB に変換</span>
+<span class="k">ALTER</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">MYAPP</span><span class="p">.</span><span class="n">BIG_TEXT_TABLE</span><span class="w"> </span><span class="k">ADD</span><span class="w"> </span><span class="n">NOTES_CLOB</span><span class="w"> </span><span class="k">CLOB</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">MYAPP</span><span class="p">.</span><span class="n">BIG_TEXT_TABLE</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">NOTES_CLOB</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TO_LOB</span><span class="p">(</span><span class="n">NOTES</span><span class="p">);</span>
+<span class="k">ALTER</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">MYAPP</span><span class="p">.</span><span class="n">BIG_TEXT_TABLE</span><span class="w"> </span><span class="k">DROP</span><span class="w"> </span><span class="k">COLUMN</span><span class="w"> </span><span class="n">NOTES</span><span class="p">;</span>
+<span class="k">ALTER</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">MYAPP</span><span class="p">.</span><span class="n">BIG_TEXT_TABLE</span><span class="w"> </span><span class="k">RENAME</span><span class="w"> </span><span class="k">COLUMN</span><span class="w"> </span><span class="n">NOTES_CLOB</span><span class="w"> </span><span class="k">TO</span><span class="w"> </span><span class="n">NOTES</span><span class="p">;</span>
+</code></pre></div>
+
+<hr />
+<h2 id="3-4">3-4. 文字コードの対応</h2>
+<p>Oracle 11g で JA16SJIS を使用している場合：</p>
+<div class="highlight"><pre><span></span><code><span class="c1">-- 現在の文字コードを確認</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">VALUE</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">NLS_DATABASE_PARAMETERS</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="k">PARAMETER</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;NLS_CHARACTERSET&#39;</span><span class="p">;</span>
+
+<span class="c1">-- AL32UTF8 への変換は Database Migration Assistant を使用</span>
+<span class="c1">-- または: 新規DBを AL32UTF8 で作成してデータ移行</span>
+</code></pre></div>
+
+<div class="highlight"><pre><span></span><code><span class="c1"># Data Pump を使った文字コード変換を含む移行</span>
+./scripts/db_export_import.sh<span class="w"> </span><span class="nb">export</span>
+./scripts/db_export_import.sh<span class="w"> </span>import
+</code></pre></div>
+
+<hr />
+<h2 id="3-5">3-5. 接続文字列の更新</h2>
+<div class="highlight"><pre><span></span><code><span class="c1"># ■ 変更前（Oracle 11g / SID 接続）</span>
+<span class="na">jdbc.url</span><span class="o">=</span><span class="s">jdbc:oracle:thin:@old-host:1521:ORCL</span>
+
+<span class="c1"># ■ 変更後（Oracle 21c/23c / サービス名接続 ※推奨）</span>
+<span class="na">spring.datasource.url</span><span class="o">=</span><span class="s">jdbc:oracle:thin:@//new-host:1521/XEPDB1</span>
+
+<span class="c1"># ■ TNS 名を使う場合</span>
+<span class="na">spring.datasource.url</span><span class="o">=</span><span class="s">jdbc:oracle:thin:@(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=new-host)(PORT=1521))(CONNECT_DATA=(SERVICE_NAME=XEPDB1)))</span>
+</code></pre></div>
+
+<hr />
+<h2 id="3-6-oracle-21c23c">3-6. Oracle 21c/23c の新機能活用（任意）</h2>
+<h3 id="json-oracle-21c">JSON ネイティブ型（Oracle 21c+）</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">-- JSON 型カラムの追加</span>
+<span class="k">ALTER</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">MYAPP</span><span class="p">.</span><span class="n">PRODUCTS</span><span class="w"> </span><span class="k">ADD</span><span class="w"> </span><span class="n">ATTRIBUTES</span><span class="w"> </span><span class="n">JSON</span><span class="p">;</span>
+
+<span class="c1">-- JSON 操作</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">MYAPP</span><span class="p">.</span><span class="n">PRODUCTS</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">ATTRIBUTES</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;{&quot;color&quot;: &quot;red&quot;, &quot;size&quot;: &quot;M&quot;}&#39;</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">PRODUCT_ID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+
+<span class="k">SELECT</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">PRODUCT_ID</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">ATTRIBUTES</span><span class="p">.</span><span class="n">color</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">MYAPP</span><span class="p">.</span><span class="n">PRODUCTS</span><span class="w"> </span><span class="n">p</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">ATTRIBUTES</span><span class="p">.</span><span class="k">size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;M&#39;</span><span class="p">;</span>
+</code></pre></div>
+
+<h3 id="true-cacheoracle-23c-">True Cache（Oracle 23c - 読み取り専用キャッシュ）</h3>
+<div class="highlight"><pre><span></span><code>True Cache は本番環境への Read-only キャッシュを提供。
+DB 側の設定のみで有効化でき、アプリ変更不要。
+参照系の多いシステムに効果的。
+</code></pre></div>
+
+<hr />
+<h2 id="3-7">3-7. 移行後の確認</h2>
+<div class="highlight"><pre><span></span><code><span class="c1">-- テーブル件数確認</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">TABLE_NAME</span><span class="p">,</span><span class="w"> </span><span class="n">NUM_ROWS</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">USER_TABLES</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">TABLE_NAME</span><span class="p">;</span>
+
+<span class="c1">-- シーケンス確認</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">SEQUENCE_NAME</span><span class="p">,</span><span class="w"> </span><span class="n">LAST_NUMBER</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">USER_SEQUENCES</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">SEQUENCE_NAME</span><span class="p">;</span>
+
+<span class="c1">-- インデックス確認</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">INDEX_NAME</span><span class="p">,</span><span class="w"> </span><span class="k">TABLE_NAME</span><span class="p">,</span><span class="w"> </span><span class="n">STATUS</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">USER_INDEXES</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">STATUS</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="s1">&#39;VALID&#39;</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">TABLE_NAME</span><span class="p">,</span><span class="w"> </span><span class="n">INDEX_NAME</span><span class="p">;</span>
+
+<span class="c1">-- 無効なオブジェクトの確認</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">OBJECT_NAME</span><span class="p">,</span><span class="w"> </span><span class="n">OBJECT_TYPE</span><span class="p">,</span><span class="w"> </span><span class="n">STATUS</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">USER_OBJECTS</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">STATUS</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;INVALID&#39;</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">OBJECT_TYPE</span><span class="p">,</span><span class="w"> </span><span class="n">OBJECT_NAME</span><span class="p">;</span>
+</code></pre></div>
+    </div>
+    <div class="page-nav">
+<a href="02_phase2_java_migration.html"><span class="label">← 前へ</span><span class="title">Phase2: Java移行</span></a>
+<a href="04_phase4_fw_migration.html" class="next"><span class="label">次へ →</span><span class="title">Phase4: FW移行</span></a>
+</div>
+    <div class="footer">
+      SAStruts / Java 7 / Oracle 11g → Java 21 / Spring Boot 3.x / Oracle 21c 移行ガイド
+    </div>
+  </div>
+</div>
+</body>
+</html>

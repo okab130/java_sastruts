@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phase2: Java移行 - SAStruts移行ガイド</title>
+<style>
+:root {
+  --primary: #0969da;
+  --primary-dark: #0550ae;
+  --bg: #ffffff;
+  --bg-secondary: #f6f8fa;
+  --bg-tertiary: #eef1f5;
+  --text: #1f2328;
+  --text-secondary: #656d76;
+  --border: #d0d7de;
+  --code-bg: #f0f3f6;
+  --accent-green: #1a7f37;
+  --accent-red: #cf222e;
+  --accent-orange: #bc4c00;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-md: 0 4px 6px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.06);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans JP', Helvetica, Arial, sans-serif;
+  color: var(--text);
+  background: var(--bg-secondary);
+  line-height: 1.7;
+  font-size: 15px;
+}
+
+/* ── サイドバー ── */
+.layout { display: flex; min-height: 100vh; }
+
+.sidebar {
+  width: 280px;
+  min-width: 280px;
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+  padding: 24px 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  z-index: 10;
+}
+
+.sidebar-header {
+  padding: 0 20px 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+
+.sidebar-header h2 {
+  font-size: 16px;
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sidebar-header h2::before {
+  content: '🔄';
+  font-size: 20px;
+}
+
+.sidebar-header p {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.sidebar nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  text-decoration: none;
+  color: var(--text);
+  font-size: 13.5px;
+  border-left: 3px solid transparent;
+  transition: all .15s;
+}
+
+.sidebar nav a:hover {
+  background: var(--bg-secondary);
+  color: var(--primary);
+}
+
+.sidebar nav a.active {
+  background: #ddf4ff;
+  color: var(--primary);
+  border-left-color: var(--primary);
+  font-weight: 600;
+}
+
+.sidebar nav a .badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 24px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.badge-overview { background: #6e7781; }
+.badge-phase1  { background: #0969da; }
+.badge-phase2  { background: #8250df; }
+.badge-phase3  { background: #bf3989; }
+.badge-phase4  { background: #bc4c00; }
+.badge-phase5  { background: #1a7f37; }
+.badge-phase6  { background: #cf222e; }
+.badge-spec    { background: #0550ae; }
+.badge-table   { background: #6e7781; }
+
+/* ── メインコンテンツ ── */
+.main {
+  flex: 1;
+  padding: 40px 48px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.content-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 48px 56px;
+  box-shadow: var(--shadow);
+}
+
+/* ── 見出し ── */
+.content-card h1 {
+  font-size: 28px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--primary);
+  margin-bottom: 28px;
+  color: var(--text);
+}
+
+.content-card h2 {
+  font-size: 22px;
+  margin-top: 40px;
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+
+.content-card h3 {
+  font-size: 18px;
+  margin-top: 28px;
+  margin-bottom: 12px;
+  color: var(--primary-dark);
+}
+
+.content-card h4 {
+  font-size: 15px;
+  margin-top: 20px;
+  margin-bottom: 8px;
+  color: var(--text);
+}
+
+/* ── テーブル ── */
+.content-card table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0 24px;
+  font-size: 14px;
+}
+
+.content-card thead th {
+  background: var(--bg-tertiary);
+  padding: 10px 14px;
+  text-align: left;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.content-card tbody td {
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.content-card tbody tr:nth-child(even) {
+  background: var(--bg-secondary);
+}
+
+.content-card tbody tr:hover {
+  background: #ddf4ff;
+}
+
+/* ── コードブロック ── */
+.content-card pre {
+  background: #1b1f23;
+  color: #e6edf3;
+  border-radius: 8px;
+  padding: 18px 22px;
+  overflow-x: auto;
+  margin: 14px 0 20px;
+  font-size: 13px;
+  line-height: 1.55;
+  box-shadow: var(--shadow);
+}
+
+.content-card code {
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 0.9em;
+}
+
+.content-card :not(pre) > code {
+  background: var(--code-bg);
+  padding: 2px 7px;
+  border-radius: 5px;
+  color: #0550ae;
+  border: 1px solid #d0d7de;
+}
+
+/* ── リスト ── */
+.content-card ul, .content-card ol {
+  margin: 8px 0 16px;
+  padding-left: 28px;
+}
+
+.content-card li {
+  margin-bottom: 5px;
+}
+
+/* ── 段落 ── */
+.content-card p {
+  margin-bottom: 14px;
+}
+
+/* ── 引用 ── */
+.content-card blockquote {
+  border-left: 4px solid var(--primary);
+  background: #ddf4ff;
+  padding: 14px 20px;
+  margin: 16px 0;
+  border-radius: 0 8px 8px 0;
+  color: #24292f;
+}
+
+.content-card blockquote p {
+  margin-bottom: 4px;
+}
+
+/* ── hr ── */
+.content-card hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 32px 0;
+}
+
+/* ── リンク ── */
+.content-card a {
+  color: var(--primary);
+  text-decoration: none;
+}
+.content-card a:hover {
+  text-decoration: underline;
+}
+
+/* ── ナビゲーション (前へ/次へ) ── */
+.page-nav {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 40px;
+  gap: 16px;
+}
+
+.page-nav a {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-decoration: none;
+  color: var(--text);
+  min-width: 200px;
+  transition: all .15s;
+  box-shadow: var(--shadow);
+}
+
+.page-nav a:hover {
+  border-color: var(--primary);
+  box-shadow: var(--shadow-md);
+}
+
+.page-nav a .label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.page-nav a .title {
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.page-nav .next { text-align: right; margin-left: auto; }
+
+/* ── フッター ── */
+.footer {
+  text-align: center;
+  padding: 20px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 40px;
+}
+
+/* ── ASCII art / diagram ── */
+.content-card pre code {
+  color: #e6edf3;
+}
+
+/* ── レスポンシブ ── */
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .main { padding: 20px 16px; }
+  .content-card { padding: 24px 20px; }
+}
+
+@media print {
+  .sidebar { display: none; }
+  .main { padding: 0; max-width: 100%; }
+  .content-card { box-shadow: none; border: none; padding: 0; }
+  .page-nav { display: none; }
+}
+
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h2>移行ガイド</h2>
+      <p>SAStruts → Spring Boot 3.x</p>
+    </div>
+    <nav>
+      <a href="index.html"><span class="badge badge-overview">概要</span>移行ガイド概要</a>
+<a href="01_phase1_investigation.html"><span class="badge badge-phase1">P1</span>Phase1: 事前調査</a>
+<a href="02_phase2_java_migration.html" class="active"><span class="badge badge-phase2">P2</span>Phase2: Java移行</a>
+<a href="03_phase3_oracle_migration.html"><span class="badge badge-phase3">P3</span>Phase3: Oracle移行</a>
+<a href="04_phase4_fw_migration.html"><span class="badge badge-phase4">P4</span>Phase4: FW移行</a>
+<a href="05_phase5_testing.html"><span class="badge badge-phase5">P5</span>Phase5: テスト</a>
+<a href="06_phase6_cutover.html"><span class="badge badge-phase6">P6</span>Phase6: カットオーバー</a>
+<a href="java_conversion_spec.html"><span class="badge badge-spec">仕様</span>Java変換仕様書</a>
+<a href="mapping_table.html"><span class="badge badge-table">表</span>対応表</a>
+    </nav>
+  </aside>
+  <div class="main">
+    <div class="content-card">
+      <h1 id="2-java-7-java-21">フェーズ2: Java 7 → Java 21 移行手順</h1>
+<h2 id="_1">主な変更点サマリー</h2>
+<table>
+<thead>
+<tr>
+<th>Java バージョン</th>
+<th>主要変更</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Java 8</td>
+<td>Stream API, Optional, LocalDate/Time, lambda 式</td>
+</tr>
+<tr>
+<td>Java 9</td>
+<td>モジュールシステム (JPMS)</td>
+</tr>
+<tr>
+<td>Java 10</td>
+<td><code>var</code> 型推論（ローカル変数）</td>
+</tr>
+<tr>
+<td>Java 11</td>
+<td>HTTP Client API, <code>String.isBlank()</code> 等</td>
+</tr>
+<tr>
+<td>Java 17</td>
+<td>Sealed Classes, Pattern Matching (switch)</td>
+</tr>
+<tr>
+<td><strong>Java 21</strong></td>
+<td>Virtual Threads (Project Loom), Record Patterns</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="2-1">2-1. 開発環境の更新</h2>
+<div class="highlight"><pre><span></span><code><span class="c1"># JDK 21 のインストール確認</span>
+java<span class="w"> </span>-version
+<span class="c1"># openjdk version &quot;21.0.x&quot; ...</span>
+
+<span class="c1"># JAVA_HOME を JDK 21 に設定</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">JAVA_HOME</span><span class="o">=</span>/usr/lib/jvm/java-21-openjdk
+<span class="nb">export</span><span class="w"> </span><span class="nv">PATH</span><span class="o">=</span><span class="nv">$JAVA_HOME</span>/bin:<span class="nv">$PATH</span>
+
+<span class="c1"># Maven 3.9.x の使用を確認</span>
+mvn<span class="w"> </span>-version
+<span class="c1"># Apache Maven 3.9.x</span>
+</code></pre></div>
+
+<hr />
+<h2 id="2-2">2-2. ビルド設定の更新</h2>
+<p><code>pom.xml</code> の Java バージョンを 21 に変更（本プロジェクトでは設定済み）：</p>
+<div class="highlight"><pre><span></span><code><span class="nt">&lt;properties&gt;</span>
+<span class="w">    </span><span class="nt">&lt;java.version&gt;</span>21<span class="nt">&lt;/java.version&gt;</span>
+<span class="w">    </span><span class="nt">&lt;maven.compiler.source&gt;</span>21<span class="nt">&lt;/maven.compiler.source&gt;</span>
+<span class="w">    </span><span class="nt">&lt;maven.compiler.target&gt;</span>21<span class="nt">&lt;/maven.compiler.target&gt;</span>
+<span class="nt">&lt;/properties&gt;</span>
+</code></pre></div>
+
+<hr />
+<h2 id="2-3">2-3. コードの修正</h2>
+<h3 id="a-javatime">(a) java.time パッケージへの移行</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 旧コード（Java 7）</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.Date</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.Calendar</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.text.SimpleDateFormat</span><span class="p">;</span>
+
+<span class="n">Date</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Date</span><span class="p">();</span>
+<span class="n">Calendar</span><span class="w"> </span><span class="n">cal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Calendar</span><span class="p">.</span><span class="na">getInstance</span><span class="p">();</span>
+<span class="n">String</span><span class="w"> </span><span class="n">formatted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">SimpleDateFormat</span><span class="p">(</span><span class="s">&quot;yyyy-MM-dd&quot;</span><span class="p">).</span><span class="na">format</span><span class="p">(</span><span class="n">now</span><span class="p">);</span>
+
+<span class="c1">// ■ 新コード（Java 21 推奨）</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.time.LocalDate</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.time.LocalDateTime</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.time.format.DateTimeFormatter</span><span class="p">;</span>
+
+<span class="n">LocalDateTime</span><span class="w"> </span><span class="n">now</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LocalDateTime</span><span class="p">.</span><span class="na">now</span><span class="p">();</span>
+<span class="n">String</span><span class="w"> </span><span class="n">formatted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">now</span><span class="p">.</span><span class="na">format</span><span class="p">(</span><span class="n">DateTimeFormatter</span><span class="p">.</span><span class="na">ofPattern</span><span class="p">(</span><span class="s">&quot;yyyy-MM-dd HH:mm:ss&quot;</span><span class="p">));</span>
+
+<span class="c1">// DB の java.sql.Date との相互変換</span>
+<span class="n">LocalDate</span><span class="w"> </span><span class="n">localDate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sqlDate</span><span class="p">.</span><span class="na">toLocalDate</span><span class="p">();</span>
+<span class="n">java</span><span class="p">.</span><span class="na">sql</span><span class="p">.</span><span class="na">Date</span><span class="w"> </span><span class="n">sqlDate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">java</span><span class="p">.</span><span class="na">sql</span><span class="p">.</span><span class="na">Date</span><span class="p">.</span><span class="na">valueOf</span><span class="p">(</span><span class="n">localDate</span><span class="p">);</span>
+</code></pre></div>
+
+<h3 id="b-switch-java-14">(b) Switch 式の活用（Java 14+）</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 旧コード（Java 7）</span>
+<span class="n">String</span><span class="w"> </span><span class="n">message</span><span class="p">;</span>
+<span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="n">status</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="mi">1</span><span class="p">:</span><span class="w"> </span><span class="n">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;有効&quot;</span><span class="p">;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
+<span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="mi">2</span><span class="p">:</span><span class="w"> </span><span class="n">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;無効&quot;</span><span class="p">;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
+<span class="w">    </span><span class="k">default</span><span class="p">:</span><span class="w"> </span><span class="n">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;不明&quot;</span><span class="p">;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c1">// ■ 新コード（Java 21）</span>
+<span class="n">String</span><span class="w"> </span><span class="n">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="n">status</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="s">&quot;有効&quot;</span><span class="p">;</span>
+<span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="s">&quot;無効&quot;</span><span class="p">;</span>
+<span class="w">    </span><span class="k">default</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="s">&quot;不明&quot;</span><span class="p">;</span>
+<span class="p">};</span>
+</code></pre></div>
+
+<h3 id="c-java-15">(c) テキストブロック（Java 15+）</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 旧コード（Java 7）</span>
+<span class="n">String</span><span class="w"> </span><span class="n">sql</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;SELECT u.USER_ID, u.USER_NAME\n&quot;</span><span class="w"> </span><span class="o">+</span>
+<span class="w">             </span><span class="s">&quot;FROM MYAPP.USERS u\n&quot;</span><span class="w"> </span><span class="o">+</span>
+<span class="w">             </span><span class="s">&quot;WHERE u.ENABLED = 1\n&quot;</span><span class="w"> </span><span class="o">+</span>
+<span class="w">             </span><span class="s">&quot;ORDER BY u.USER_NAME&quot;</span><span class="p">;</span>
+
+<span class="c1">// ■ 新コード（Java 21）</span>
+<span class="n">String</span><span class="w"> </span><span class="n">sql</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;&quot;&quot;</span>
+<span class="s">        SELECT u.USER_ID, u.USER_NAME</span>
+<span class="s">        FROM MYAPP.USERS u</span>
+<span class="s">        WHERE u.ENABLED = 1</span>
+<span class="s">        ORDER BY u.USER_NAME</span>
+<span class="s">        &quot;&quot;&quot;</span><span class="p">;</span>
+</code></pre></div>
+
+<h3 id="d-record-dtojava-16">(d) Record クラスによるDTO簡略化（Java 16+）</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 旧コード（Java 7 DTO）</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">UserDto</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">userId</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">userName</span><span class="p">;</span>
+<span class="w">    </span><span class="c1">// getter/setter/equals/hashCode/toString を手書き...</span>
+<span class="p">}</span>
+
+<span class="c1">// ■ 新コード（Java 21 Record）</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">record</span> <span class="nc">UserDto</span><span class="p">(</span><span class="n">Long</span><span class="w"> </span><span class="n">userId</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">userName</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">email</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+<span class="c1">// getter, equals, hashCode, toString が自動生成される</span>
+</code></pre></div>
+
+<h3 id="e-virtual-threadsjava-21-">(e) Virtual Threads（Java 21 - 高スループット処理）</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 旧コード（スレッドプール）</span>
+<span class="n">ExecutorService</span><span class="w"> </span><span class="n">executor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Executors</span><span class="p">.</span><span class="na">newFixedThreadPool</span><span class="p">(</span><span class="mi">100</span><span class="p">);</span>
+
+<span class="c1">// ■ 新コード（Java 21 Virtual Threads）</span>
+<span class="c1">// 軽量なVirtualThreadsでスループットを大幅向上</span>
+<span class="k">try</span><span class="w"> </span><span class="p">(</span><span class="kd">var</span><span class="w"> </span><span class="n">executor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Executors</span><span class="p">.</span><span class="na">newVirtualThreadPerTaskExecutor</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">executor</span><span class="p">.</span><span class="na">submit</span><span class="p">(()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">processRequest</span><span class="p">());</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<hr />
+<h2 id="2-4-jpms">2-4. モジュールシステム (JPMS) 対応</h2>
+<p>Java 9 以降のモジュールシステムにより、一部のリフレクション操作が制限される。<br />
+移行期間中は以下の JVM オプションで回避できる：</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># JVM 起動オプション（application.properties または起動スクリプトに追加）</span>
+java<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--add-opens<span class="w"> </span>java.base/java.lang<span class="o">=</span>ALL-UNNAMED<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--add-opens<span class="w"> </span>java.base/java.util<span class="o">=</span>ALL-UNNAMED<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--add-opens<span class="w"> </span>java.base/java.io<span class="o">=</span>ALL-UNNAMED<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--add-opens<span class="w"> </span>java.base/java.lang.reflect<span class="o">=</span>ALL-UNNAMED<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-jar<span class="w"> </span>myapp.jar
+</code></pre></div>
+
+<p>Spring Boot の場合は <code>application.properties</code> または <code>JAVA_TOOL_OPTIONS</code> 環境変数で設定：</p>
+<div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">JAVA_TOOL_OPTIONS</span><span class="o">=</span><span class="s2">&quot;--add-opens java.base/java.lang=ALL-UNNAMED&quot;</span>
+</code></pre></div>
+
+<hr />
+<h2 id="2-5-gc">2-5. GC 設定の最適化</h2>
+<p>Java 21 では G1GC がデフォルト。ZGC（低レイテンシ）も選択可能：</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># G1GC（デフォルト、バランス型）</span>
+java<span class="w"> </span>-XX:+UseG1GC<span class="w"> </span>-Xms512m<span class="w"> </span>-Xmx2g<span class="w"> </span>-jar<span class="w"> </span>myapp.jar
+
+<span class="c1"># ZGC（低レイテンシ、Java 21 で production-ready）</span>
+java<span class="w"> </span>-XX:+UseZGC<span class="w"> </span>-Xms512m<span class="w"> </span>-Xmx2g<span class="w"> </span>-jar<span class="w"> </span>myapp.jar
+</code></pre></div>
+
+<hr />
+<h2 id="2-6">2-6. 確認コマンド</h2>
+<div class="highlight"><pre><span></span><code><span class="c1"># コンパイルエラーがないか確認</span>
+mvn<span class="w"> </span>clean<span class="w"> </span>compile
+
+<span class="c1"># OpenRewrite で自動修正</span>
+mvn<span class="w"> </span>rewrite:run
+
+<span class="c1"># 非推奨警告を表示してコンパイル</span>
+mvn<span class="w"> </span>clean<span class="w"> </span>compile<span class="w"> </span>-Xlint:deprecation
+
+<span class="c1"># テストを実行して動作確認</span>
+mvn<span class="w"> </span><span class="nb">test</span>
+</code></pre></div>
+    </div>
+    <div class="page-nav">
+<a href="01_phase1_investigation.html"><span class="label">← 前へ</span><span class="title">Phase1: 事前調査</span></a>
+<a href="03_phase3_oracle_migration.html" class="next"><span class="label">次へ →</span><span class="title">Phase3: Oracle移行</span></a>
+</div>
+    <div class="footer">
+      SAStruts / Java 7 / Oracle 11g → Java 21 / Spring Boot 3.x / Oracle 21c 移行ガイド
+    </div>
+  </div>
+</div>
+</body>
+</html>

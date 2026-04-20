@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phase6: カットオーバー - SAStruts移行ガイド</title>
+<style>
+:root {
+  --primary: #0969da;
+  --primary-dark: #0550ae;
+  --bg: #ffffff;
+  --bg-secondary: #f6f8fa;
+  --bg-tertiary: #eef1f5;
+  --text: #1f2328;
+  --text-secondary: #656d76;
+  --border: #d0d7de;
+  --code-bg: #f0f3f6;
+  --accent-green: #1a7f37;
+  --accent-red: #cf222e;
+  --accent-orange: #bc4c00;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-md: 0 4px 6px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.06);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans JP', Helvetica, Arial, sans-serif;
+  color: var(--text);
+  background: var(--bg-secondary);
+  line-height: 1.7;
+  font-size: 15px;
+}
+
+/* ── サイドバー ── */
+.layout { display: flex; min-height: 100vh; }
+
+.sidebar {
+  width: 280px;
+  min-width: 280px;
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+  padding: 24px 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  z-index: 10;
+}
+
+.sidebar-header {
+  padding: 0 20px 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+
+.sidebar-header h2 {
+  font-size: 16px;
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sidebar-header h2::before {
+  content: '🔄';
+  font-size: 20px;
+}
+
+.sidebar-header p {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.sidebar nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  text-decoration: none;
+  color: var(--text);
+  font-size: 13.5px;
+  border-left: 3px solid transparent;
+  transition: all .15s;
+}
+
+.sidebar nav a:hover {
+  background: var(--bg-secondary);
+  color: var(--primary);
+}
+
+.sidebar nav a.active {
+  background: #ddf4ff;
+  color: var(--primary);
+  border-left-color: var(--primary);
+  font-weight: 600;
+}
+
+.sidebar nav a .badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 24px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.badge-overview { background: #6e7781; }
+.badge-phase1  { background: #0969da; }
+.badge-phase2  { background: #8250df; }
+.badge-phase3  { background: #bf3989; }
+.badge-phase4  { background: #bc4c00; }
+.badge-phase5  { background: #1a7f37; }
+.badge-phase6  { background: #cf222e; }
+.badge-spec    { background: #0550ae; }
+.badge-table   { background: #6e7781; }
+
+/* ── メインコンテンツ ── */
+.main {
+  flex: 1;
+  padding: 40px 48px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.content-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 48px 56px;
+  box-shadow: var(--shadow);
+}
+
+/* ── 見出し ── */
+.content-card h1 {
+  font-size: 28px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--primary);
+  margin-bottom: 28px;
+  color: var(--text);
+}
+
+.content-card h2 {
+  font-size: 22px;
+  margin-top: 40px;
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+
+.content-card h3 {
+  font-size: 18px;
+  margin-top: 28px;
+  margin-bottom: 12px;
+  color: var(--primary-dark);
+}
+
+.content-card h4 {
+  font-size: 15px;
+  margin-top: 20px;
+  margin-bottom: 8px;
+  color: var(--text);
+}
+
+/* ── テーブル ── */
+.content-card table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0 24px;
+  font-size: 14px;
+}
+
+.content-card thead th {
+  background: var(--bg-tertiary);
+  padding: 10px 14px;
+  text-align: left;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.content-card tbody td {
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.content-card tbody tr:nth-child(even) {
+  background: var(--bg-secondary);
+}
+
+.content-card tbody tr:hover {
+  background: #ddf4ff;
+}
+
+/* ── コードブロック ── */
+.content-card pre {
+  background: #1b1f23;
+  color: #e6edf3;
+  border-radius: 8px;
+  padding: 18px 22px;
+  overflow-x: auto;
+  margin: 14px 0 20px;
+  font-size: 13px;
+  line-height: 1.55;
+  box-shadow: var(--shadow);
+}
+
+.content-card code {
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 0.9em;
+}
+
+.content-card :not(pre) > code {
+  background: var(--code-bg);
+  padding: 2px 7px;
+  border-radius: 5px;
+  color: #0550ae;
+  border: 1px solid #d0d7de;
+}
+
+/* ── リスト ── */
+.content-card ul, .content-card ol {
+  margin: 8px 0 16px;
+  padding-left: 28px;
+}
+
+.content-card li {
+  margin-bottom: 5px;
+}
+
+/* ── 段落 ── */
+.content-card p {
+  margin-bottom: 14px;
+}
+
+/* ── 引用 ── */
+.content-card blockquote {
+  border-left: 4px solid var(--primary);
+  background: #ddf4ff;
+  padding: 14px 20px;
+  margin: 16px 0;
+  border-radius: 0 8px 8px 0;
+  color: #24292f;
+}
+
+.content-card blockquote p {
+  margin-bottom: 4px;
+}
+
+/* ── hr ── */
+.content-card hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 32px 0;
+}
+
+/* ── リンク ── */
+.content-card a {
+  color: var(--primary);
+  text-decoration: none;
+}
+.content-card a:hover {
+  text-decoration: underline;
+}
+
+/* ── ナビゲーション (前へ/次へ) ── */
+.page-nav {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 40px;
+  gap: 16px;
+}
+
+.page-nav a {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-decoration: none;
+  color: var(--text);
+  min-width: 200px;
+  transition: all .15s;
+  box-shadow: var(--shadow);
+}
+
+.page-nav a:hover {
+  border-color: var(--primary);
+  box-shadow: var(--shadow-md);
+}
+
+.page-nav a .label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.page-nav a .title {
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.page-nav .next { text-align: right; margin-left: auto; }
+
+/* ── フッター ── */
+.footer {
+  text-align: center;
+  padding: 20px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 40px;
+}
+
+/* ── ASCII art / diagram ── */
+.content-card pre code {
+  color: #e6edf3;
+}
+
+/* ── レスポンシブ ── */
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .main { padding: 20px 16px; }
+  .content-card { padding: 24px 20px; }
+}
+
+@media print {
+  .sidebar { display: none; }
+  .main { padding: 0; max-width: 100%; }
+  .content-card { box-shadow: none; border: none; padding: 0; }
+  .page-nav { display: none; }
+}
+
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h2>移行ガイド</h2>
+      <p>SAStruts → Spring Boot 3.x</p>
+    </div>
+    <nav>
+      <a href="index.html"><span class="badge badge-overview">概要</span>移行ガイド概要</a>
+<a href="01_phase1_investigation.html"><span class="badge badge-phase1">P1</span>Phase1: 事前調査</a>
+<a href="02_phase2_java_migration.html"><span class="badge badge-phase2">P2</span>Phase2: Java移行</a>
+<a href="03_phase3_oracle_migration.html"><span class="badge badge-phase3">P3</span>Phase3: Oracle移行</a>
+<a href="04_phase4_fw_migration.html"><span class="badge badge-phase4">P4</span>Phase4: FW移行</a>
+<a href="05_phase5_testing.html"><span class="badge badge-phase5">P5</span>Phase5: テスト</a>
+<a href="06_phase6_cutover.html" class="active"><span class="badge badge-phase6">P6</span>Phase6: カットオーバー</a>
+<a href="java_conversion_spec.html"><span class="badge badge-spec">仕様</span>Java変換仕様書</a>
+<a href="mapping_table.html"><span class="badge badge-table">表</span>対応表</a>
+    </nav>
+  </aside>
+  <div class="main">
+    <div class="content-card">
+      <h1 id="6">フェーズ6: カットオーバー手順</h1>
+<h2 id="_1">移行戦略: ブルーグリーンデプロイメント</h2>
+<div class="highlight"><pre><span></span><code>              ロードバランサー
+                    │
+        ┌───────────┴───────────┐
+        │                       │
+   ┌────▼────┐           ┌──────▼──────┐
+   │ Blue 環境│           │ Green 環境  │
+   │（現行）  │           │（新環境）   │
+   │Java 7   │           │Java 21      │
+   │SAStruts │           │Spring Boot  │
+   │Oracle11g│           │Oracle 21c   │
+   └─────────┘           └─────────────┘
+
+移行: Blue → Green へトラフィックを段階的に移動
+</code></pre></div>
+
+<hr />
+<h2 id="6-1">6-1. 事前準備チェックリスト</h2>
+<h3 id="_2">新環境の確認</h3>
+<div class="highlight"><pre><span></span><code>□ Java 21 動作確認（java -version）
+□ Oracle 21c/23c 起動確認
+□ アプリケーションデプロイ完了
+□ 接続設定の確認（DB接続、外部システム）
+□ ログ出力の確認
+□ Actuator ヘルスチェック確認（SecurityConfig でアクセス許可済み）
+   curl http://new-server:8080/myapp/actuator/health
+□ 主要画面の表示確認（スモークテスト）
+□ ロールバック手順の確認
+□ 関係者への移行スケジュール通知
+</code></pre></div>
+
+<h3 id="_3">ロールバック計画</h3>
+<div class="highlight"><pre><span></span><code>問題発生時は即座に Blue（旧環境）へ切り戻す
+切り戻し目標時間: 10分以内
+
+切り戻し手順:
+1. ロードバランサーのトラフィックを Blue に戻す
+2. Green 環境を停止
+3. 原因調査・修正
+4. 再度 Green にデプロイして確認後、移行を再試行
+</code></pre></div>
+
+<hr />
+<h2 id="6-2">6-2. データベース移行</h2>
+<div class="highlight"><pre><span></span><code><span class="c1"># Step 1: 旧DBからエクスポート（Oracle 11g環境で実行）</span>
+./scripts/db_export_import.sh<span class="w"> </span><span class="nb">export</span>
+
+<span class="c1"># Step 2: ダンプファイルを新DB環境へ転送</span>
+scp<span class="w"> </span>myapp_export_YYYYMMDD_HHMMSS.dmp<span class="w"> </span>new-oracle-host:/opt/oracle/datapump/
+
+<span class="c1"># Step 3: 新DBへインポート（Oracle 21c/23c環境で実行）</span>
+./scripts/db_export_import.sh<span class="w"> </span>import<span class="w"> </span>myapp_export_YYYYMMDD_HHMMSS.dmp
+
+<span class="c1"># Step 4: データ件数を照合</span>
+sqlplus<span class="w"> </span>system/password@old_db<span class="w"> </span>@scripts/verify_data_counts.sql<span class="w"> </span>&gt;<span class="w"> </span>target/old_counts.txt
+sqlplus<span class="w"> </span>system/password@new_db<span class="w"> </span>@scripts/verify_data_counts.sql<span class="w"> </span>&gt;<span class="w"> </span>target/new_counts.txt
+diff<span class="w"> </span>target/old_counts.txt<span class="w"> </span>target/new_counts.txt
+</code></pre></div>
+
+<hr />
+<h2 id="6-3">6-3. カットオーバー当日の手順</h2>
+<div class="highlight"><pre><span></span><code>【カットオーバー当日タイムライン例】
+
+00:00 - システム停止通知（ユーザーへのメンテナンス告知）
+00:30 - 旧システム停止（書き込み停止）
+00:35 - 最終データ増分移行
+         → 移行対象テーブルの差分データを移行
+01:00 - データ件数照合
+01:15 - スモークテスト実施（新環境）
+         □ ログイン確認
+         □ 主要画面の表示確認
+         □ 登録・更新・削除動作確認
+01:45 - ロードバランサーの切り替え（Blue → Green）
+02:00 - 動作確認（本番トラフィックで確認）
+02:30 - カットオーバー完了宣言
+04:00 - 翌朝のバッチ処理動作確認
+</code></pre></div>
+
+<hr />
+<h2 id="6-4">6-4. 移行後の監視項目</h2>
+<div class="highlight"><pre><span></span><code><span class="c1"># Actuator エンドポイントで監視</span>
+curl<span class="w"> </span>http://new-server:8080/myapp/actuator/health
+curl<span class="w"> </span>http://new-server:8080/myapp/actuator/metrics/jvm.memory.used
+curl<span class="w"> </span>http://new-server:8080/myapp/actuator/metrics/hikaricp.connections.active
+
+<span class="c1"># ログ監視（エラーがないか確認）</span>
+tail<span class="w"> </span>-f<span class="w"> </span>/var/log/myapp/application.log<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s2">&quot;ERROR|WARN&quot;</span>
+
+<span class="c1"># GCログの確認（メモリ問題がないか）</span>
+java<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-Xlog:gc*:file<span class="o">=</span>/var/log/myapp/gc.log:time,uptime:filecount<span class="o">=</span><span class="m">5</span>,filesize<span class="o">=</span>20m<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-jar<span class="w"> </span>myapp.jar
+</code></pre></div>
+
+<h3 id="_4">監視すべき指標</h3>
+<table>
+<thead>
+<tr>
+<th>指標</th>
+<th>旧環境値</th>
+<th>目標値</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>レスポンスタイム（平均）</td>
+<td>- ms</td>
+<td>≤ 旧環境 × 1.2</td>
+</tr>
+<tr>
+<td>エラー率</td>
+<td>0%</td>
+<td>≤ 0.1%</td>
+</tr>
+<tr>
+<td>ヒープ使用量</td>
+<td>- MB</td>
+<td>&lt; Xmx の 80%</td>
+</tr>
+<tr>
+<td>DB コネクション数</td>
+<td>-</td>
+<td>Hikari max の 70% 以下</td>
+</tr>
+<tr>
+<td>GC 停止時間</td>
+<td>- ms</td>
+<td>≤ 100ms（G1GC）</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="6-5">6-5. 旧環境の停止スケジュール</h2>
+<div class="highlight"><pre><span></span><code>カットオーバー後 1週間:  Blue（旧環境）をスタンバイ状態で維持
+カットオーバー後 1ヶ月:  問題がなければ Blue 環境のリソースを解放
+                        旧DBのバックアップを長期保管（3ヶ月以上推奨）
+</code></pre></div>
+
+<hr />
+<h2 id="6-6">6-6. 完了報告チェックリスト</h2>
+<div class="highlight"><pre><span></span><code>□ 全画面の表示確認完了
+□ CRUD 操作の動作確認完了
+□ バッチ処理の正常動作確認
+□ 外部システム連携の動作確認
+□ 性能基準値の達成確認
+□ セキュリティスキャン（OWASP ZAP）実施完了
+□ ドキュメントの更新（環境構成図、運用手順書）
+□ 監視アラートの設定完了
+□ 関係者への完了報告
+</code></pre></div>
+    </div>
+    <div class="page-nav">
+<a href="05_phase5_testing.html"><span class="label">← 前へ</span><span class="title">Phase5: テスト</span></a>
+<a href="java_conversion_spec.html" class="next"><span class="label">次へ →</span><span class="title">Java変換仕様書</span></a>
+</div>
+    <div class="footer">
+      SAStruts / Java 7 / Oracle 11g → Java 21 / Spring Boot 3.x / Oracle 21c 移行ガイド
+    </div>
+  </div>
+</div>
+</body>
+</html>

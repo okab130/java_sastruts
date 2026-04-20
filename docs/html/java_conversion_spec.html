@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Java変換仕様書 - SAStruts移行ガイド</title>
+<style>
+:root {
+  --primary: #0969da;
+  --primary-dark: #0550ae;
+  --bg: #ffffff;
+  --bg-secondary: #f6f8fa;
+  --bg-tertiary: #eef1f5;
+  --text: #1f2328;
+  --text-secondary: #656d76;
+  --border: #d0d7de;
+  --code-bg: #f0f3f6;
+  --accent-green: #1a7f37;
+  --accent-red: #cf222e;
+  --accent-orange: #bc4c00;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-md: 0 4px 6px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.06);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans JP', Helvetica, Arial, sans-serif;
+  color: var(--text);
+  background: var(--bg-secondary);
+  line-height: 1.7;
+  font-size: 15px;
+}
+
+/* ── サイドバー ── */
+.layout { display: flex; min-height: 100vh; }
+
+.sidebar {
+  width: 280px;
+  min-width: 280px;
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+  padding: 24px 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  z-index: 10;
+}
+
+.sidebar-header {
+  padding: 0 20px 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+
+.sidebar-header h2 {
+  font-size: 16px;
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sidebar-header h2::before {
+  content: '🔄';
+  font-size: 20px;
+}
+
+.sidebar-header p {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.sidebar nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  text-decoration: none;
+  color: var(--text);
+  font-size: 13.5px;
+  border-left: 3px solid transparent;
+  transition: all .15s;
+}
+
+.sidebar nav a:hover {
+  background: var(--bg-secondary);
+  color: var(--primary);
+}
+
+.sidebar nav a.active {
+  background: #ddf4ff;
+  color: var(--primary);
+  border-left-color: var(--primary);
+  font-weight: 600;
+}
+
+.sidebar nav a .badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 24px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.badge-overview { background: #6e7781; }
+.badge-phase1  { background: #0969da; }
+.badge-phase2  { background: #8250df; }
+.badge-phase3  { background: #bf3989; }
+.badge-phase4  { background: #bc4c00; }
+.badge-phase5  { background: #1a7f37; }
+.badge-phase6  { background: #cf222e; }
+.badge-spec    { background: #0550ae; }
+.badge-table   { background: #6e7781; }
+
+/* ── メインコンテンツ ── */
+.main {
+  flex: 1;
+  padding: 40px 48px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.content-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 48px 56px;
+  box-shadow: var(--shadow);
+}
+
+/* ── 見出し ── */
+.content-card h1 {
+  font-size: 28px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--primary);
+  margin-bottom: 28px;
+  color: var(--text);
+}
+
+.content-card h2 {
+  font-size: 22px;
+  margin-top: 40px;
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+
+.content-card h3 {
+  font-size: 18px;
+  margin-top: 28px;
+  margin-bottom: 12px;
+  color: var(--primary-dark);
+}
+
+.content-card h4 {
+  font-size: 15px;
+  margin-top: 20px;
+  margin-bottom: 8px;
+  color: var(--text);
+}
+
+/* ── テーブル ── */
+.content-card table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0 24px;
+  font-size: 14px;
+}
+
+.content-card thead th {
+  background: var(--bg-tertiary);
+  padding: 10px 14px;
+  text-align: left;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.content-card tbody td {
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.content-card tbody tr:nth-child(even) {
+  background: var(--bg-secondary);
+}
+
+.content-card tbody tr:hover {
+  background: #ddf4ff;
+}
+
+/* ── コードブロック ── */
+.content-card pre {
+  background: #1b1f23;
+  color: #e6edf3;
+  border-radius: 8px;
+  padding: 18px 22px;
+  overflow-x: auto;
+  margin: 14px 0 20px;
+  font-size: 13px;
+  line-height: 1.55;
+  box-shadow: var(--shadow);
+}
+
+.content-card code {
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 0.9em;
+}
+
+.content-card :not(pre) > code {
+  background: var(--code-bg);
+  padding: 2px 7px;
+  border-radius: 5px;
+  color: #0550ae;
+  border: 1px solid #d0d7de;
+}
+
+/* ── リスト ── */
+.content-card ul, .content-card ol {
+  margin: 8px 0 16px;
+  padding-left: 28px;
+}
+
+.content-card li {
+  margin-bottom: 5px;
+}
+
+/* ── 段落 ── */
+.content-card p {
+  margin-bottom: 14px;
+}
+
+/* ── 引用 ── */
+.content-card blockquote {
+  border-left: 4px solid var(--primary);
+  background: #ddf4ff;
+  padding: 14px 20px;
+  margin: 16px 0;
+  border-radius: 0 8px 8px 0;
+  color: #24292f;
+}
+
+.content-card blockquote p {
+  margin-bottom: 4px;
+}
+
+/* ── hr ── */
+.content-card hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 32px 0;
+}
+
+/* ── リンク ── */
+.content-card a {
+  color: var(--primary);
+  text-decoration: none;
+}
+.content-card a:hover {
+  text-decoration: underline;
+}
+
+/* ── ナビゲーション (前へ/次へ) ── */
+.page-nav {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 40px;
+  gap: 16px;
+}
+
+.page-nav a {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-decoration: none;
+  color: var(--text);
+  min-width: 200px;
+  transition: all .15s;
+  box-shadow: var(--shadow);
+}
+
+.page-nav a:hover {
+  border-color: var(--primary);
+  box-shadow: var(--shadow-md);
+}
+
+.page-nav a .label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.page-nav a .title {
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.page-nav .next { text-align: right; margin-left: auto; }
+
+/* ── フッター ── */
+.footer {
+  text-align: center;
+  padding: 20px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 40px;
+}
+
+/* ── ASCII art / diagram ── */
+.content-card pre code {
+  color: #e6edf3;
+}
+
+/* ── レスポンシブ ── */
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .main { padding: 20px 16px; }
+  .content-card { padding: 24px 20px; }
+}
+
+@media print {
+  .sidebar { display: none; }
+  .main { padding: 0; max-width: 100%; }
+  .content-card { box-shadow: none; border: none; padding: 0; }
+  .page-nav { display: none; }
+}
+
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h2>移行ガイド</h2>
+      <p>SAStruts → Spring Boot 3.x</p>
+    </div>
+    <nav>
+      <a href="index.html"><span class="badge badge-overview">概要</span>移行ガイド概要</a>
+<a href="01_phase1_investigation.html"><span class="badge badge-phase1">P1</span>Phase1: 事前調査</a>
+<a href="02_phase2_java_migration.html"><span class="badge badge-phase2">P2</span>Phase2: Java移行</a>
+<a href="03_phase3_oracle_migration.html"><span class="badge badge-phase3">P3</span>Phase3: Oracle移行</a>
+<a href="04_phase4_fw_migration.html"><span class="badge badge-phase4">P4</span>Phase4: FW移行</a>
+<a href="05_phase5_testing.html"><span class="badge badge-phase5">P5</span>Phase5: テスト</a>
+<a href="06_phase6_cutover.html"><span class="badge badge-phase6">P6</span>Phase6: カットオーバー</a>
+<a href="java_conversion_spec.html" class="active"><span class="badge badge-spec">仕様</span>Java変換仕様書</a>
+<a href="mapping_table.html"><span class="badge badge-table">表</span>対応表</a>
+    </nav>
+  </aside>
+  <div class="main">
+    <div class="content-card">
+      <h1 id="java">Java ソース変換仕様書</h1>
+<p>SAStruts / Java 7 → Spring Boot 3.x / Java 21 の変換ルールを定義する。</p>
+<hr />
+<h2 id="_1">目次</h2>
+<ol>
+<li><a href="#1-パッケージimport-の変換">パッケージ・import の変換</a></li>
+<li><a href="#2-クラスアノテーションの変換">クラスアノテーションの変換</a></li>
+<li><a href="#3-action-クラスの変換">Action クラスの変換</a></li>
+<li><a href="#4-actionform-の変換">ActionForm の変換</a></li>
+<li><a href="#5-バリデーションアノテーションの変換">バリデーションアノテーションの変換</a></li>
+<li><a href="#6-di依存性注入の変換">DI（依存性注入）の変換</a></li>
+<li><a href="#7-dao--s2dao-の変換">DAO / S2Dao の変換</a></li>
+<li><a href="#8-service-クラスの変換">Service クラスの変換</a></li>
+<li><a href="#9-entity-クラスの変換">Entity クラスの変換</a></li>
+<li><a href="#10-例外処理の変換">例外処理の変換</a></li>
+<li><a href="#11-java-言語仕様の変換">Java 言語仕様の変換</a></li>
+<li><a href="#12-設定ファイルの変換">設定ファイルの変換</a></li>
+<li><a href="#13-自動変換ツールの適用ルール">自動変換ツールの適用ルール</a></li>
+</ol>
+<hr />
+<h2 id="1-import">1. パッケージ・import の変換</h2>
+<h3 id="1-1-javax-jakarta">1-1. javax → jakarta への変換（必須）</h3>
+<p>Java EE から Jakarta EE への名前空間変更。<code>replace_javax_to_jakarta.sh</code> で一括対応可能。</p>
+<table>
+<thead>
+<tr>
+<th>変換前（javax）</th>
+<th>変換後（jakarta）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>import javax.servlet.*</code></td>
+<td><code>import jakarta.servlet.*</code></td>
+</tr>
+<tr>
+<td><code>import javax.servlet.http.*</code></td>
+<td><code>import jakarta.servlet.http.*</code></td>
+</tr>
+<tr>
+<td><code>import javax.persistence.*</code></td>
+<td><code>import jakarta.persistence.*</code></td>
+</tr>
+<tr>
+<td><code>import javax.validation.*</code></td>
+<td><code>import jakarta.validation.*</code></td>
+</tr>
+<tr>
+<td><code>import javax.validation.constraints.*</code></td>
+<td><code>import jakarta.validation.constraints.*</code></td>
+</tr>
+<tr>
+<td><code>import javax.annotation.*</code></td>
+<td><code>import jakarta.annotation.*</code></td>
+</tr>
+<tr>
+<td><code>import javax.inject.*</code></td>
+<td><code>import jakarta.inject.*</code></td>
+</tr>
+<tr>
+<td><code>import javax.transaction.*</code></td>
+<td><code>import jakarta.transaction.*</code></td>
+</tr>
+<tr>
+<td><code>import javax.xml.bind.*</code></td>
+<td><code>import jakarta.xml.bind.*</code></td>
+</tr>
+<tr>
+<td><code>import javax.ws.rs.*</code></td>
+<td><code>import jakarta.ws.rs.*</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>⚠️ <strong>変換してはいけない javax パッケージ（Java SE に属する）</strong><br />
+<code>javax.swing.*</code> / <code>javax.sound.*</code> / <code>javax.imageio.*</code> / <code>javax.xml.parsers.*</code> など</p>
+</blockquote>
+<h3 id="1-2-seasar2-sastruts">1-2. Seasar2 / SAStruts パッケージの削除・置換</h3>
+<table>
+<thead>
+<tr>
+<th>変換前</th>
+<th>変換後</th>
+<th>備考</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>import org.seasar.struts.annotation.*</code></td>
+<td>削除</td>
+<td>アノテーションを Spring のものに置換</td>
+</tr>
+<tr>
+<td><code>import org.seasar.struts.config.*</code></td>
+<td>削除</td>
+<td>SAStruts 固有。不要</td>
+</tr>
+<tr>
+<td><code>import org.seasar.framework.container.annotation.tiger.*</code></td>
+<td>削除</td>
+<td><code>@Resource</code> など Spring のものに置換</td>
+</tr>
+<tr>
+<td><code>import org.seasar.framework.beans.util.*</code></td>
+<td><code>import org.springframework.beans.BeanUtils</code></td>
+<td>BeanUtils の使用</td>
+</tr>
+<tr>
+<td><code>import org.seasar.extension.jdbc.*</code></td>
+<td>MyBatis または Spring Data JPA</td>
+<td>DAOを再設計</td>
+</tr>
+<tr>
+<td><code>import org.seasar.dao.annotation.tiger.*</code></td>
+<td>MyBatis または Spring Data JPA</td>
+<td>S2Dao アノテーションの置換</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="2">2. クラスアノテーションの変換</h2>
+<table>
+<thead>
+<tr>
+<th>変換前（SAStruts）</th>
+<th>変換後（Spring Boot）</th>
+<th>付与位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@Component</code>（Action クラス）</td>
+<td><code>@Controller</code></td>
+<td>クラス</td>
+</tr>
+<tr>
+<td><code>@Component</code>（Service クラス）</td>
+<td><code>@Service</code></td>
+<td>クラス</td>
+</tr>
+<tr>
+<td><code>@Component</code>（DAO クラス）</td>
+<td><code>@Repository</code></td>
+<td>クラス</td>
+</tr>
+<tr>
+<td>（なし：規約で自動登録）</td>
+<td><code>@RequestMapping("/xxx")</code></td>
+<td>クラスまたはメソッド</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="3-action">3. Action クラスの変換</h2>
+<h3 id="3-1">3-1. クラス定義</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 変換前（SAStruts）</span>
+<span class="nd">@Component</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">UserAction</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// フォームオブジェクト（public フィールドで宣言）</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">UserForm</span><span class="w"> </span><span class="n">userForm</span><span class="p">;</span>
+<span class="w">    </span><span class="c1">// ...</span>
+<span class="p">}</span>
+
+<span class="c1">// ■ 変換後（Spring Boot）</span>
+<span class="nd">@Controller</span>
+<span class="nd">@RequestMapping</span><span class="p">(</span><span class="s">&quot;/user&quot;</span><span class="p">)</span><span class="w">   </span><span class="c1">// ← URL パスを明示</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">UserController</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// フォームはメソッド引数で受け取る（フィールド宣言不要）</span>
+<span class="w">    </span><span class="c1">// ...</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="3-2">3-2. メソッドアノテーション変換ルール</h3>
+<table>
+<thead>
+<tr>
+<th>変換前（SAStruts @Execute）</th>
+<th>変換後（Spring MVC）</th>
+<th>条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@Execute(validator=false)</code></td>
+<td><code>@GetMapping</code></td>
+<td>GET リクエスト、バリデーションなし</td>
+</tr>
+<tr>
+<td><code>@Execute(validator=false)</code></td>
+<td><code>@PostMapping</code></td>
+<td>POST リクエスト、バリデーションなし</td>
+</tr>
+<tr>
+<td><code>@Execute(validator=true, input="xxx.jsp")</code></td>
+<td><code>@PostMapping</code> + <code>@Valid</code> + <code>BindingResult</code></td>
+<td>バリデーションあり</td>
+</tr>
+<tr>
+<td><code>@Execute(validator=false, urlPattern="@[0-9]+"</code></td>
+<td><code>@GetMapping("/{id}")</code></td>
+<td>パス変数あり</td>
+</tr>
+</tbody>
+</table>
+<h3 id="3-3">3-3. メソッドシグネチャ変換</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 変換前パターン 1: バリデーションなし（GET）</span>
+<span class="nd">@Execute</span><span class="p">(</span><span class="n">validator</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">)</span>
+<span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">index</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">userForm</span><span class="p">.</span><span class="na">items</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userService</span><span class="p">.</span><span class="na">findAll</span><span class="p">();</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="s">&quot;user/index.jsp&quot;</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c1">// ■ 変換後</span>
+<span class="nd">@GetMapping</span>
+<span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">index</span><span class="p">(</span><span class="n">Model</span><span class="w"> </span><span class="n">model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">model</span><span class="p">.</span><span class="na">addAttribute</span><span class="p">(</span><span class="s">&quot;items&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">userService</span><span class="p">.</span><span class="na">findAll</span><span class="p">());</span>
+<span class="w">    </span><span class="n">model</span><span class="p">.</span><span class="na">addAttribute</span><span class="p">(</span><span class="s">&quot;userForm&quot;</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">UserForm</span><span class="p">());</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="s">&quot;user/index&quot;</span><span class="p">;</span><span class="w">   </span><span class="c1">// テンプレート名（.html は不要）</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 変換前パターン 2: バリデーションあり（POST）</span>
+<span class="nd">@Execute</span><span class="p">(</span><span class="n">validator</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="n">input</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;index.jsp&quot;</span><span class="p">)</span>
+<span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">create</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">userService</span><span class="p">.</span><span class="na">create</span><span class="p">(</span><span class="n">userForm</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="s">&quot;redirect:/user/&quot;</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c1">// ■ 変換後</span>
+<span class="nd">@PostMapping</span>
+<span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">create</span><span class="p">(</span>
+<span class="w">        </span><span class="nd">@Valid</span><span class="w"> </span><span class="nd">@ModelAttribute</span><span class="w"> </span><span class="n">UserForm</span><span class="w"> </span><span class="n">userForm</span><span class="p">,</span>
+<span class="w">        </span><span class="n">BindingResult</span><span class="w"> </span><span class="n">result</span><span class="p">,</span>
+<span class="w">        </span><span class="n">RedirectAttributes</span><span class="w"> </span><span class="n">redirectAttributes</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">result</span><span class="p">.</span><span class="na">hasErrors</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="s">&quot;user/index&quot;</span><span class="p">;</span><span class="w">   </span><span class="c1">// input=&quot;index.jsp&quot; に相当</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">userService</span><span class="p">.</span><span class="na">create</span><span class="p">(</span><span class="n">userForm</span><span class="p">);</span>
+<span class="w">    </span><span class="n">redirectAttributes</span><span class="p">.</span><span class="na">addFlashAttribute</span><span class="p">(</span><span class="s">&quot;successMessage&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;登録しました&quot;</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="s">&quot;redirect:/user&quot;</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 変換前パターン 3: パスパラメーター取得</span>
+<span class="nd">@Execute</span><span class="p">(</span><span class="n">validator</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="n">urlPattern</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;@[0-9]+&quot;</span><span class="p">)</span>
+<span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">detail</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Long</span><span class="p">.</span><span class="na">parseLong</span><span class="p">(</span><span class="n">actionContext</span><span class="p">.</span><span class="na">getParameter</span><span class="p">(</span><span class="s">&quot;userId&quot;</span><span class="p">));</span>
+<span class="w">    </span><span class="n">userForm</span><span class="p">.</span><span class="na">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userService</span><span class="p">.</span><span class="na">findById</span><span class="p">(</span><span class="n">id</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="s">&quot;user/detail.jsp&quot;</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c1">// ■ 変換後</span>
+<span class="nd">@GetMapping</span><span class="p">(</span><span class="s">&quot;/{userId}&quot;</span><span class="p">)</span>
+<span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">detail</span><span class="p">(</span><span class="nd">@PathVariable</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">userId</span><span class="p">,</span><span class="w"> </span><span class="n">Model</span><span class="w"> </span><span class="n">model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">model</span><span class="p">.</span><span class="na">addAttribute</span><span class="p">(</span><span class="s">&quot;user&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">userService</span><span class="p">.</span><span class="na">findById</span><span class="p">(</span><span class="n">userId</span><span class="p">));</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="s">&quot;user/detail&quot;</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 変換前パターン 4: リダイレクト</span>
+<span class="k">return</span><span class="w"> </span><span class="s">&quot;redirect:/user/&quot;</span><span class="p">;</span>
+
+<span class="c1">// ■ 変換後（末尾スラッシュを除去推奨）</span>
+<span class="k">return</span><span class="w"> </span><span class="s">&quot;redirect:/user&quot;</span><span class="p">;</span>
+</code></pre></div>
+
+<h3 id="3-4">3-4. フラッシュメッセージの変換</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 変換前（SAStruts / ActionMessages）</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">org.apache.struts.action.ActionMessage</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">org.apache.struts.action.ActionMessages</span><span class="p">;</span>
+
+<span class="n">ActionMessages</span><span class="w"> </span><span class="n">messages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ActionMessages</span><span class="p">();</span>
+<span class="n">messages</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="n">ActionMessages</span><span class="p">.</span><span class="na">GLOBAL_MESSAGE</span><span class="p">,</span>
+<span class="w">             </span><span class="k">new</span><span class="w"> </span><span class="n">ActionMessage</span><span class="p">(</span><span class="s">&quot;msg.create.success&quot;</span><span class="p">));</span>
+<span class="n">addMessages</span><span class="p">(</span><span class="n">request</span><span class="p">,</span><span class="w"> </span><span class="n">messages</span><span class="p">);</span>
+
+<span class="c1">// ■ 変換後（Spring / RedirectAttributes）</span>
+<span class="n">redirectAttributes</span><span class="p">.</span><span class="na">addFlashAttribute</span><span class="p">(</span><span class="s">&quot;successMessage&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;登録しました&quot;</span><span class="p">);</span>
+<span class="c1">// ※ メッセージプロパティを使う場合は MessageSource を注入して利用</span>
+</code></pre></div>
+
+<hr />
+<h2 id="4-actionform">4. ActionForm の変換</h2>
+<h3 id="4-1">4-1. クラス定義</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 変換前（SAStruts ActionForm）</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">UserForm</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">ActionForm</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// フィールドは public</span>
+<span class="w">    </span><span class="nd">@Required</span>
+<span class="w">    </span><span class="nd">@MaxLength</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">userName</span><span class="p">;</span>
+
+<span class="w">    </span><span class="nd">@Required</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">email</span><span class="p">;</span>
+
+<span class="w">    </span><span class="c1">// getter/setter は任意（SAStruts は public フィールドを直接使用）</span>
+<span class="p">}</span>
+
+<span class="c1">// ■ 変換後（Spring Boot DTO）</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">UserForm</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// フィールドは private（Lombok @Getter @Setter 推奨）</span>
+<span class="w">    </span><span class="nd">@NotBlank</span><span class="p">(</span><span class="n">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;{validation.required}&quot;</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@Size</span><span class="p">(</span><span class="n">max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">userName</span><span class="p">;</span>
+
+<span class="w">    </span><span class="nd">@NotBlank</span>
+<span class="w">    </span><span class="nd">@Email</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">email</span><span class="p">;</span>
+
+<span class="w">    </span><span class="c1">// getter/setter（Lombokなら @Getter @Setter アノテーションで代替）</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">getUserName</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">userName</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">setUserName</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">userName</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="na">userName</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userName</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="c1">// ...</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="4-2-5">4-2. アノテーション変換（詳細は第5章参照）</h3>
+<table>
+<thead>
+<tr>
+<th>変換前（SAStruts）</th>
+<th>変換後（Jakarta Validation）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@Required</code></td>
+<td><code>@NotNull</code>（オブジェクト型）/ <code>@NotBlank</code>（文字列）</td>
+</tr>
+<tr>
+<td><code>@MaxLength(n)</code></td>
+<td><code>@Size(max = n)</code></td>
+</tr>
+<tr>
+<td><code>@MinLength(n)</code></td>
+<td><code>@Size(min = n)</code></td>
+</tr>
+<tr>
+<td><code>@Mask("正規表現")</code></td>
+<td><code>@Pattern(regexp = "正規表現")</code></td>
+</tr>
+<tr>
+<td><code>@IntRange(min=m, max=n)</code></td>
+<td><code>@Min(m)</code> + <code>@Max(n)</code></td>
+</tr>
+<tr>
+<td><code>@FloatRange(min=m, max=n)</code></td>
+<td><code>@DecimalMin("m")</code> + <code>@DecimalMax("n")</code></td>
+</tr>
+<tr>
+<td><code>@Email</code></td>
+<td><code>@Email</code>（Jakarta の同名アノテーション）</td>
+</tr>
+<tr>
+<td><code>@Digit</code></td>
+<td><code>@Digits(integer=n, fraction=0)</code></td>
+</tr>
+<tr>
+<td><code>@DateType(datePatterns={"yyyy/MM/dd"})</code></td>
+<td>カスタムバリデーター or <code>@DateTimeFormat(pattern="yyyy/MM/dd")</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="5">5. バリデーションアノテーションの変換</h2>
+<h3 id="5-1">5-1. 基本バリデーション</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 変換前</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">org.seasar.struts.annotation.Required</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">org.seasar.struts.annotation.MaxLength</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">org.seasar.struts.annotation.Mask</span><span class="p">;</span>
+
+<span class="nd">@Required</span>
+<span class="nd">@MaxLength</span><span class="p">(</span><span class="mi">50</span><span class="p">)</span>
+<span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">productName</span><span class="p">;</span>
+
+<span class="c1">// ■ 変換後</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">jakarta.validation.constraints.NotBlank</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">jakarta.validation.constraints.Size</span><span class="p">;</span>
+
+<span class="nd">@NotBlank</span><span class="p">(</span><span class="n">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;商品名を入力してください&quot;</span><span class="p">)</span>
+<span class="nd">@Size</span><span class="p">(</span><span class="n">max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">50</span><span class="p">,</span><span class="w"> </span><span class="n">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;商品名は50文字以内で入力してください&quot;</span><span class="p">)</span>
+<span class="kd">private</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">productName</span><span class="p">;</span>
+</code></pre></div>
+
+<h3 id="5-2">5-2. 数値バリデーション</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 変換前</span>
+<span class="nd">@Required</span>
+<span class="nd">@IntRange</span><span class="p">(</span><span class="n">min</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">9999</span><span class="p">)</span>
+<span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">price</span><span class="p">;</span><span class="w">  </span><span class="c1">// SAStruts では文字列型が多い</span>
+
+<span class="c1">// ■ 変換後（文字列として受け取る場合）</span>
+<span class="nd">@NotBlank</span>
+<span class="nd">@Pattern</span><span class="p">(</span><span class="n">regexp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;\\d{1,4}&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;0〜9999の数値を入力してください&quot;</span><span class="p">)</span>
+<span class="kd">private</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">price</span><span class="p">;</span>
+
+<span class="c1">// ■ 変換後（数値型に変更する場合）</span>
+<span class="nd">@NotNull</span>
+<span class="nd">@Min</span><span class="p">(</span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;0以上の値を入力してください&quot;</span><span class="p">)</span>
+<span class="nd">@Max</span><span class="p">(</span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">9999</span><span class="p">,</span><span class="w"> </span><span class="n">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;9999以下の値を入力してください&quot;</span><span class="p">)</span>
+<span class="kd">private</span><span class="w"> </span><span class="n">Integer</span><span class="w"> </span><span class="n">price</span><span class="p">;</span>
+</code></pre></div>
+
+<h3 id="5-3">5-3. グループバリデーション</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 変換後（Spring Boot）: グループバリデーション</span>
+<span class="c1">// バリデーショングループ定義</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">interface</span> <span class="nc">CreateGroup</span><span class="w"> </span><span class="p">{}</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">interface</span> <span class="nc">UpdateGroup</span><span class="w"> </span><span class="p">{}</span>
+
+<span class="c1">// フォームクラス</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">ProductForm</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@NotNull</span><span class="p">(</span><span class="n">groups</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">UpdateGroup</span><span class="p">.</span><span class="na">class</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
+
+<span class="w">    </span><span class="nd">@NotBlank</span><span class="p">(</span><span class="n">groups</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">CreateGroup</span><span class="p">.</span><span class="na">class</span><span class="p">,</span><span class="w"> </span><span class="n">UpdateGroup</span><span class="p">.</span><span class="na">class</span><span class="p">})</span>
+<span class="w">    </span><span class="nd">@Size</span><span class="p">(</span><span class="n">max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">productName</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c1">// コントローラー</span>
+<span class="nd">@PostMapping</span>
+<span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">create</span><span class="p">(</span>
+<span class="w">        </span><span class="nd">@Validated</span><span class="p">(</span><span class="n">CreateGroup</span><span class="p">.</span><span class="na">class</span><span class="p">)</span><span class="w"> </span><span class="nd">@ModelAttribute</span><span class="w"> </span><span class="n">ProductForm</span><span class="w"> </span><span class="n">form</span><span class="p">,</span>
+<span class="w">        </span><span class="n">BindingResult</span><span class="w"> </span><span class="n">result</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">}</span>
+
+<span class="nd">@PostMapping</span><span class="p">(</span><span class="s">&quot;/{id}/edit&quot;</span><span class="p">)</span>
+<span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span>
+<span class="w">        </span><span class="nd">@Validated</span><span class="p">(</span><span class="n">UpdateGroup</span><span class="p">.</span><span class="na">class</span><span class="p">)</span><span class="w"> </span><span class="nd">@ModelAttribute</span><span class="w"> </span><span class="n">ProductForm</span><span class="w"> </span><span class="n">form</span><span class="p">,</span>
+<span class="w">        </span><span class="n">BindingResult</span><span class="w"> </span><span class="n">result</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+
+<h3 id="5-4">5-4. カスタムバリデーター</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ SAStruts のカスタムバリデーター → Jakarta Bean Validation へ変換</span>
+
+<span class="c1">// アノテーション定義</span>
+<span class="nd">@Target</span><span class="p">({</span><span class="n">ElementType</span><span class="p">.</span><span class="na">FIELD</span><span class="p">,</span><span class="w"> </span><span class="n">ElementType</span><span class="p">.</span><span class="na">METHOD</span><span class="p">})</span>
+<span class="nd">@Retention</span><span class="p">(</span><span class="n">RetentionPolicy</span><span class="p">.</span><span class="na">RUNTIME</span><span class="p">)</span>
+<span class="nd">@Constraint</span><span class="p">(</span><span class="n">validatedBy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JapaneseDateValidator</span><span class="p">.</span><span class="na">class</span><span class="p">)</span>
+<span class="kd">public</span><span class="w"> </span><span class="nd">@interface</span><span class="w"> </span><span class="n">JapaneseDate</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">String</span><span class="w"> </span><span class="nf">message</span><span class="p">()</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="s">&quot;日付の形式が正しくありません（例: 2024/01/31）&quot;</span><span class="p">;</span>
+<span class="w">    </span><span class="n">Class</span><span class="o">&lt;?&gt;[]</span><span class="w"> </span><span class="nf">groups</span><span class="p">()</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="p">{};</span>
+<span class="w">    </span><span class="n">Class</span><span class="o">&lt;?</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">Payload</span><span class="o">&gt;[]</span><span class="w"> </span><span class="nf">payload</span><span class="p">()</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="p">{};</span>
+<span class="w">    </span><span class="n">String</span><span class="w"> </span><span class="nf">pattern</span><span class="p">()</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="s">&quot;yyyy/MM/dd&quot;</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c1">// バリデーター実装</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">JapaneseDateValidator</span>
+<span class="w">        </span><span class="kd">implements</span><span class="w"> </span><span class="n">ConstraintValidator</span><span class="o">&lt;</span><span class="n">JapaneseDate</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">pattern</span><span class="p">;</span>
+
+<span class="w">    </span><span class="nd">@Override</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">initialize</span><span class="p">(</span><span class="n">JapaneseDate</span><span class="w"> </span><span class="n">annotation</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">pattern</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">annotation</span><span class="p">.</span><span class="na">pattern</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Override</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">isValid</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="n">ConstraintValidatorContext</span><span class="w"> </span><span class="n">context</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">value</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">value</span><span class="p">.</span><span class="na">isBlank</span><span class="p">())</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span><span class="w">  </span><span class="c1">// @NotBlank と組み合わせる</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">DateTimeFormatter</span><span class="p">.</span><span class="na">ofPattern</span><span class="p">(</span><span class="n">pattern</span><span class="p">).</span><span class="na">parse</span><span class="p">(</span><span class="n">value</span><span class="p">);</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">DateTimeParseException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<hr />
+<h2 id="6-di">6. DI（依存性注入）の変換</h2>
+<h3 id="6-1">6-1. フィールドインジェクション</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 変換前（Seasar2 @Resource）</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">javax.annotation.Resource</span><span class="p">;</span>
+
+<span class="nd">@Component</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">UserAction</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Resource</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">UserService</span><span class="w"> </span><span class="n">userService</span><span class="p">;</span>
+
+<span class="w">    </span><span class="nd">@Resource</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">CodeMasterService</span><span class="w"> </span><span class="n">codeMasterService</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c1">// ■ 変換後パターン A: @Autowired（フィールドインジェクション）</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">org.springframework.beans.factory.annotation.Autowired</span><span class="p">;</span>
+
+<span class="nd">@Controller</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">UserController</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Autowired</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">UserService</span><span class="w"> </span><span class="n">userService</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c1">// ■ 変換後パターン B: コンストラクターインジェクション（推奨）</span>
+<span class="c1">// Lombok の @RequiredArgsConstructor を使用</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">lombok.RequiredArgsConstructor</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">org.springframework.stereotype.Controller</span><span class="p">;</span>
+
+<span class="nd">@Controller</span>
+<span class="nd">@RequestMapping</span><span class="p">(</span><span class="s">&quot;/user&quot;</span><span class="p">)</span>
+<span class="nd">@RequiredArgsConstructor</span><span class="w">   </span><span class="c1">// final フィールドのコンストラクターを自動生成</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">UserController</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">UserService</span><span class="w"> </span><span class="n">userService</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">CodeMasterService</span><span class="w"> </span><span class="n">codeMasterService</span><span class="p">;</span>
+<span class="w">    </span><span class="c1">// コンストラクターは Lombok が自動生成するため不要</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="6-2-di">6-2. 条件付き DI / 環境ごとの切り替え</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 変換後（プロファイルによる切り替え）</span>
+<span class="c1">// 本番用 Bean</span>
+<span class="nd">@Service</span>
+<span class="nd">@Profile</span><span class="p">(</span><span class="s">&quot;prod&quot;</span><span class="p">)</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">UserServiceImpl</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">UserService</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">}</span>
+
+<span class="c1">// テスト用 Bean</span>
+<span class="nd">@Service</span>
+<span class="nd">@Profile</span><span class="p">(</span><span class="s">&quot;test&quot;</span><span class="p">)</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">UserServiceMock</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">UserService</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+
+<hr />
+<h2 id="7-dao-s2dao">7. DAO / S2Dao の変換</h2>
+<h3 id="7-1-s2dao-mybatis-mapper">7-1. S2Dao インターフェース → MyBatis Mapper</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 変換前（S2Dao）</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">org.seasar.dao.annotation.tiger.Bean</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">org.seasar.dao.annotation.tiger.Sql</span><span class="p">;</span>
+
+<span class="nd">@Bean</span><span class="p">(</span><span class="n">table</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;USERS&quot;</span><span class="p">)</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">interface</span> <span class="nc">UserDao</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// S2Dao は自動で SELECT * FROM USERS を生成</span>
+<span class="w">    </span><span class="n">List</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">findAll</span><span class="p">();</span>
+
+<span class="w">    </span><span class="c1">// SQL 注釈で直接SQL を記述</span>
+<span class="w">    </span><span class="nd">@Sql</span><span class="p">(</span><span class="s">&quot;SELECT * FROM USERS WHERE USER_ID = /*userId*/0&quot;</span><span class="p">)</span>
+<span class="w">    </span><span class="n">User</span><span class="w"> </span><span class="nf">findById</span><span class="p">(</span><span class="n">Long</span><span class="w"> </span><span class="n">userId</span><span class="p">);</span>
+
+<span class="w">    </span><span class="c1">// SQL ファイルを使う場合（UserDao_findByDepartment.sql）</span>
+<span class="w">    </span><span class="n">List</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">findByDepartment</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">department</span><span class="p">);</span>
+
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="nf">insert</span><span class="p">(</span><span class="n">User</span><span class="w"> </span><span class="n">user</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="n">User</span><span class="w"> </span><span class="n">user</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="nf">delete</span><span class="p">(</span><span class="n">User</span><span class="w"> </span><span class="n">user</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="c1">// ■ 変換後（MyBatis Mapper インターフェース）</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">org.apache.ibatis.annotations.Mapper</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">org.apache.ibatis.annotations.Param</span><span class="p">;</span>
+
+<span class="nd">@Mapper</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">interface</span> <span class="nc">UserMapper</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">List</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">findAll</span><span class="p">();</span>
+<span class="w">    </span><span class="n">User</span><span class="w"> </span><span class="nf">findById</span><span class="p">(</span><span class="nd">@Param</span><span class="p">(</span><span class="s">&quot;userId&quot;</span><span class="p">)</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">userId</span><span class="p">);</span>
+<span class="w">    </span><span class="n">List</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">findByDepartment</span><span class="p">(</span><span class="nd">@Param</span><span class="p">(</span><span class="s">&quot;department&quot;</span><span class="p">)</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">department</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="nf">insert</span><span class="p">(</span><span class="n">User</span><span class="w"> </span><span class="n">user</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="n">User</span><span class="w"> </span><span class="n">user</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="nf">deleteById</span><span class="p">(</span><span class="nd">@Param</span><span class="p">(</span><span class="s">&quot;userId&quot;</span><span class="p">)</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">userId</span><span class="p">);</span>
+<span class="p">}</span>
+<span class="c1">// SQL は src/main/resources/mybatis/mapper/UserMapper.xml に記述</span>
+<span class="c1">// （UserMapper.xml の例は src/main/resources/mybatis/mapper/UserMapper.xml 参照）</span>
+</code></pre></div>
+
+<h3 id="7-2-s2dao-where-mybatis-if-where">7-2. S2Dao の動的WHERE句 → MyBatis の <code>&lt;if&gt;</code> / <code>&lt;where&gt;</code></h3>
+<div class="highlight"><pre><span></span><code><span class="c1">-- ■ 変換前（S2Dao の IF コメント構文）</span>
+<span class="c1">-- UserDao_search.sql</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">USERS</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">ENABLED</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>
+<span class="cm">/*BEGIN*/</span>
+<span class="w">  </span><span class="k">AND</span>
+<span class="w">  </span><span class="cm">/*IF userName != null*/</span>
+<span class="w">  </span><span class="n">USER_NAME</span><span class="w"> </span><span class="k">LIKE</span><span class="w"> </span><span class="cm">/*userName*/</span><span class="s1">&#39;&#39;</span><span class="w"> </span><span class="k">ESCAPE</span><span class="w"> </span><span class="s1">&#39;\&#39;</span>
+<span class="w">  </span><span class="cm">/*END*/</span>
+<span class="w">  </span><span class="cm">/*IF department != null*/</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">DEPARTMENT</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="cm">/*department*/</span><span class="s1">&#39;&#39;</span>
+<span class="w">  </span><span class="cm">/*END*/</span>
+<span class="cm">/*END*/</span>
+
+<span class="c1">-- ■ 変換後（MyBatis の XML マッパー）</span>
+<span class="o">&lt;!</span><span class="c1">-- UserMapper.xml --&gt;</span>
+<span class="o">&lt;</span><span class="k">select</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="ss">&quot;search&quot;</span><span class="w"> </span><span class="n">resultMap</span><span class="o">=</span><span class="ss">&quot;UserResultMap&quot;</span><span class="o">&gt;</span>
+<span class="w">  </span><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">USERS</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">ENABLED</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">  </span><span class="o">&lt;</span><span class="k">if</span><span class="w"> </span><span class="n">test</span><span class="o">=</span><span class="ss">&quot;userName != null and userName != &#39;&#39;&quot;</span><span class="o">&gt;</span>
+<span class="w">    </span><span class="k">AND</span><span class="w"> </span><span class="n">USER_NAME</span><span class="w"> </span><span class="k">LIKE</span><span class="w"> </span><span class="o">#</span><span class="err">{</span><span class="n">userName</span><span class="err">}</span><span class="w"> </span><span class="k">ESCAPE</span><span class="w"> </span><span class="s1">&#39;\&#39;</span>
+<span class="w">  </span><span class="o">&lt;/</span><span class="k">if</span><span class="o">&gt;</span>
+<span class="w">  </span><span class="o">&lt;</span><span class="k">if</span><span class="w"> </span><span class="n">test</span><span class="o">=</span><span class="ss">&quot;department != null and department != &#39;&#39;&quot;</span><span class="o">&gt;</span>
+<span class="w">    </span><span class="k">AND</span><span class="w"> </span><span class="n">DEPARTMENT</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">#</span><span class="err">{</span><span class="n">department</span><span class="err">}</span>
+<span class="w">  </span><span class="o">&lt;/</span><span class="k">if</span><span class="o">&gt;</span>
+<span class="o">&lt;/</span><span class="k">select</span><span class="o">&gt;</span>
+</code></pre></div>
+
+<h3 id="7-3-s2dao-mybatis-oracle-21c-fetch-first">7-3. S2Dao のページング → MyBatis + Oracle 21c FETCH FIRST</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">-- ■ 変換前（Oracle 11g ROWNUM を使ったページング）</span>
+<span class="c1">-- UserDao_findWithPaging.sql</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="k">SELECT</span><span class="w"> </span><span class="n">ROWNUM</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">RN</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="p">.</span><span class="o">*</span>
+<span class="w">  </span><span class="k">FROM</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">USERS</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">ENABLED</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">USER_NAME</span>
+<span class="w">  </span><span class="p">)</span><span class="w"> </span><span class="n">T</span>
+<span class="w">  </span><span class="k">WHERE</span><span class="w"> </span><span class="n">ROWNUM</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="cm">/*endRow*/</span><span class="mi">0</span>
+<span class="p">)</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">RN</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="cm">/*startRow*/</span><span class="mi">0</span>
+
+<span class="c1">-- ■ 変換後（Oracle 21c: OFFSET/FETCH FIRST 構文）</span>
+<span class="o">&lt;</span><span class="k">select</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="ss">&quot;findWithPaging&quot;</span><span class="w"> </span><span class="n">resultMap</span><span class="o">=</span><span class="ss">&quot;UserResultMap&quot;</span><span class="o">&gt;</span>
+<span class="w">  </span><span class="k">SELECT</span><span class="w"> </span><span class="n">USER_ID</span><span class="p">,</span><span class="w"> </span><span class="n">USER_NAME</span><span class="p">,</span><span class="w"> </span><span class="n">EMAIL</span><span class="p">,</span><span class="w"> </span><span class="n">DEPARTMENT</span>
+<span class="w">  </span><span class="k">FROM</span><span class="w"> </span><span class="n">USERS</span>
+<span class="w">  </span><span class="k">WHERE</span><span class="w"> </span><span class="n">ENABLED</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">  </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">USER_NAME</span>
+<span class="w">  </span><span class="k">OFFSET</span><span class="w"> </span><span class="o">#</span><span class="err">{</span><span class="k">offset</span><span class="err">}</span><span class="w"> </span><span class="k">ROWS</span><span class="w"> </span><span class="k">FETCH</span><span class="w"> </span><span class="k">FIRST</span><span class="w"> </span><span class="o">#</span><span class="err">{</span><span class="k">limit</span><span class="err">}</span><span class="w"> </span><span class="k">ROWS</span><span class="w"> </span><span class="k">ONLY</span>
+<span class="o">&lt;/</span><span class="k">select</span><span class="o">&gt;</span>
+</code></pre></div>
+
+<h3 id="7-4-s2dao-crud-spring-data-jpa-repository">7-4. S2Dao の自動 CRUD → Spring Data JPA Repository</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 変換前（S2Dao は insert/update/delete を自動生成）</span>
+<span class="nd">@Bean</span><span class="p">(</span><span class="n">table</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;USERS&quot;</span><span class="p">)</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">interface</span> <span class="nc">UserDao</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="nf">insert</span><span class="p">(</span><span class="n">User</span><span class="w"> </span><span class="n">user</span><span class="p">);</span><span class="w">   </span><span class="c1">// 自動生成SQL</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="n">User</span><span class="w"> </span><span class="n">user</span><span class="p">);</span><span class="w">   </span><span class="c1">// 自動生成SQL</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="nf">delete</span><span class="p">(</span><span class="n">User</span><span class="w"> </span><span class="n">user</span><span class="p">);</span><span class="w">   </span><span class="c1">// 自動生成SQL</span>
+<span class="p">}</span>
+
+<span class="c1">// ■ 変換後（Spring Data JPA）</span>
+<span class="nd">@Repository</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">interface</span> <span class="nc">UserRepository</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">JpaRepository</span><span class="o">&lt;</span><span class="n">User</span><span class="p">,</span><span class="w"> </span><span class="n">Long</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// save(), findById(), findAll(), deleteById() 等は自動提供</span>
+<span class="w">    </span><span class="c1">// カスタムクエリのみ定義する</span>
+<span class="w">    </span><span class="n">Optional</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">findByEmail</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">email</span><span class="p">);</span>
+
+<span class="w">    </span><span class="nd">@Modifying</span>
+<span class="w">    </span><span class="nd">@Query</span><span class="p">(</span><span class="s">&quot;UPDATE User u SET u.enabled = false WHERE u.userId = :id&quot;</span><span class="p">)</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="nf">disableUser</span><span class="p">(</span><span class="nd">@Param</span><span class="p">(</span><span class="s">&quot;id&quot;</span><span class="p">)</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<hr />
+<h2 id="8-service">8. Service クラスの変換</h2>
+<h3 id="8-1">8-1. クラスアノテーション</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 変換前</span>
+<span class="nd">@Component</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">UserServiceImpl</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">UserService</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Resource</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">UserDao</span><span class="w"> </span><span class="n">userDao</span><span class="p">;</span>
+<span class="w">    </span><span class="c1">// トランザクションは Seasar2 が自動管理</span>
+<span class="p">}</span>
+
+<span class="c1">// ■ 変換後</span>
+<span class="nd">@Service</span>
+<span class="nd">@Transactional</span><span class="p">(</span><span class="n">readOnly</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span><span class="w">   </span><span class="c1">// クラスレベルで readOnly を設定</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">UserServiceImpl</span><span class="w"> </span><span class="kd">implements</span><span class="w"> </span><span class="n">UserService</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">UserRepository</span><span class="w"> </span><span class="n">userRepository</span><span class="p">;</span><span class="w">  </span><span class="c1">// コンストラクタ注入</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="nf">UserServiceImpl</span><span class="p">(</span><span class="n">UserRepository</span><span class="w"> </span><span class="n">userRepository</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">userRepository</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userRepository</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Override</span>
+<span class="w">    </span><span class="nd">@Transactional</span><span class="w">   </span><span class="c1">// 更新系は readOnly = false（デフォルト）</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">create</span><span class="p">(</span><span class="n">UserForm</span><span class="w"> </span><span class="n">form</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nd">@Override</span>
+<span class="w">    </span><span class="c1">// readOnly = true はクラスレベルを継承</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">findAll</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="8-2">8-2. トランザクション管理</h3>
+<table>
+<thead>
+<tr>
+<th>変換前（Seasar2）</th>
+<th>変換後（Spring）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>自動トランザクション（RequiredTx）</td>
+<td><code>@Transactional</code>（クラスまたはメソッドに付与）</td>
+</tr>
+<tr>
+<td>自動コミット</td>
+<td><code>@Transactional</code>（デフォルトで例外時ロールバック）</td>
+</tr>
+<tr>
+<td>ロールバック指定なし</td>
+<td><code>@Transactional(rollbackFor = Exception.class)</code></td>
+</tr>
+<tr>
+<td>読み取り専用</td>
+<td><code>@Transactional(readOnly = true)</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="9-entity">9. Entity クラスの変換</h2>
+<h3 id="9-1-import">9-1. import の変換</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 変換前</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">javax.persistence.Entity</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">javax.persistence.Table</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">javax.persistence.Column</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">javax.persistence.Id</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">javax.persistence.GeneratedValue</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">javax.persistence.GenerationType</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">javax.persistence.SequenceGenerator</span><span class="p">;</span>
+
+<span class="c1">// ■ 変換後（jakarta に変更）</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">jakarta.persistence.Entity</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">jakarta.persistence.Table</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">jakarta.persistence.Column</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">jakarta.persistence.Id</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">jakarta.persistence.GeneratedValue</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">jakarta.persistence.GenerationType</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">jakarta.persistence.SequenceGenerator</span><span class="p">;</span>
+</code></pre></div>
+
+<h3 id="9-2">9-2. 日付型の変換</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 変換前（java.util.Date を使用）</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.util.Date</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">javax.persistence.Temporal</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">javax.persistence.TemporalType</span><span class="p">;</span>
+
+<span class="nd">@Temporal</span><span class="p">(</span><span class="n">TemporalType</span><span class="p">.</span><span class="na">TIMESTAMP</span><span class="p">)</span>
+<span class="nd">@Column</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;CREATED_AT&quot;</span><span class="p">)</span>
+<span class="kd">private</span><span class="w"> </span><span class="n">Date</span><span class="w"> </span><span class="n">createdAt</span><span class="p">;</span>
+
+<span class="c1">// ■ 変換後（java.time を使用 / @Temporal 不要）</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.time.LocalDateTime</span><span class="p">;</span>
+<span class="c1">// @Temporal アノテーションは不要</span>
+
+<span class="nd">@Column</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;CREATED_AT&quot;</span><span class="p">)</span>
+<span class="kd">private</span><span class="w"> </span><span class="n">LocalDateTime</span><span class="w"> </span><span class="n">createdAt</span><span class="p">;</span>
+</code></pre></div>
+
+<h3 id="9-3-oracle">9-3. Oracle シーケンスの変換</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 変換前（Oracle 11g シーケンス）</span>
+<span class="nd">@Id</span>
+<span class="nd">@GeneratedValue</span><span class="p">(</span><span class="n">strategy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">GenerationType</span><span class="p">.</span><span class="na">SEQUENCE</span><span class="p">,</span>
+<span class="w">                </span><span class="n">generator</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;USER_SEQ&quot;</span><span class="p">)</span>
+<span class="nd">@SequenceGenerator</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;USER_SEQ&quot;</span><span class="p">,</span>
+<span class="w">                   </span><span class="n">sequenceName</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;USER_SEQ&quot;</span><span class="p">,</span>
+<span class="w">                   </span><span class="n">allocationSize</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+<span class="nd">@Column</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;USER_ID&quot;</span><span class="p">)</span>
+<span class="kd">private</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">userId</span><span class="p">;</span>
+
+<span class="c1">// ■ 変換後（Oracle 21c / 変更点はスキーマ名の明示）</span>
+<span class="nd">@Id</span>
+<span class="nd">@GeneratedValue</span><span class="p">(</span><span class="n">strategy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">GenerationType</span><span class="p">.</span><span class="na">SEQUENCE</span><span class="p">,</span>
+<span class="w">                </span><span class="n">generator</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;users_seq&quot;</span><span class="p">)</span>
+<span class="nd">@SequenceGenerator</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;users_seq&quot;</span><span class="p">,</span>
+<span class="w">                   </span><span class="n">sequenceName</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;MYAPP.USERS_SEQ&quot;</span><span class="p">,</span><span class="w">   </span><span class="c1">// スキーマ名を明示</span>
+<span class="w">                   </span><span class="n">allocationSize</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+<span class="nd">@Column</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;USER_ID&quot;</span><span class="p">)</span>
+<span class="kd">private</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">userId</span><span class="p">;</span>
+</code></pre></div>
+
+<hr />
+<h2 id="10">10. 例外処理の変換</h2>
+<h3 id="10-1">10-1. グローバル例外ハンドラーの作成</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 変換前（SAStruts: web.xml の error-page または ActionForm の自動エラー処理）</span>
+
+<span class="c1">// ■ 変換後（Spring Boot: @ControllerAdvice でグローバルに処理）</span>
+<span class="nd">@ControllerAdvice</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">GlobalExceptionHandler</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">Logger</span><span class="w"> </span><span class="n">log</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LoggerFactory</span><span class="p">.</span><span class="na">getLogger</span><span class="p">(</span><span class="n">GlobalExceptionHandler</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
+
+<span class="w">    </span><span class="cm">/** 業務例外（バリデーションエラー等）*/</span>
+<span class="w">    </span><span class="nd">@ExceptionHandler</span><span class="p">(</span><span class="n">BusinessException</span><span class="p">.</span><span class="na">class</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">handleBusinessException</span><span class="p">(</span><span class="n">BusinessException</span><span class="w"> </span><span class="n">ex</span><span class="p">,</span>
+<span class="w">                                          </span><span class="n">RedirectAttributes</span><span class="w"> </span><span class="n">redirectAttributes</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">redirectAttributes</span><span class="p">.</span><span class="na">addFlashAttribute</span><span class="p">(</span><span class="s">&quot;errorMessage&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">ex</span><span class="p">.</span><span class="na">getMessage</span><span class="p">());</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="s">&quot;redirect:/error&quot;</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** リソース未発見（404相当）*/</span>
+<span class="w">    </span><span class="nd">@ExceptionHandler</span><span class="p">(</span><span class="n">EntityNotFoundException</span><span class="p">.</span><span class="na">class</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@ResponseStatus</span><span class="p">(</span><span class="n">HttpStatus</span><span class="p">.</span><span class="na">NOT_FOUND</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">handleNotFound</span><span class="p">(</span><span class="n">EntityNotFoundException</span><span class="w"> </span><span class="n">ex</span><span class="p">,</span><span class="w"> </span><span class="n">Model</span><span class="w"> </span><span class="n">model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">model</span><span class="p">.</span><span class="na">addAttribute</span><span class="p">(</span><span class="s">&quot;message&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">ex</span><span class="p">.</span><span class="na">getMessage</span><span class="p">());</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="s">&quot;error/404&quot;</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cm">/** 予期しない例外（500相当）*/</span>
+<span class="w">    </span><span class="nd">@ExceptionHandler</span><span class="p">(</span><span class="n">Exception</span><span class="p">.</span><span class="na">class</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@ResponseStatus</span><span class="p">(</span><span class="n">HttpStatus</span><span class="p">.</span><span class="na">INTERNAL_SERVER_ERROR</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">handleException</span><span class="p">(</span><span class="n">Exception</span><span class="w"> </span><span class="n">ex</span><span class="p">,</span><span class="w"> </span><span class="n">Model</span><span class="w"> </span><span class="n">model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">log</span><span class="p">.</span><span class="na">error</span><span class="p">(</span><span class="s">&quot;予期しないエラーが発生しました&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">ex</span><span class="p">);</span>
+<span class="w">        </span><span class="n">model</span><span class="p">.</span><span class="na">addAttribute</span><span class="p">(</span><span class="s">&quot;message&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;システムエラーが発生しました&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="s">&quot;error/500&quot;</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<hr />
+<h2 id="11-java">11. Java 言語仕様の変換</h2>
+<h3 id="11-1-var-java-10">11-1. 型推論 (<code>var</code>) の活用（Java 10+）</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 変換前（Java 7）</span>
+<span class="n">List</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">list</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ArrayList</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="p">();</span>
+<span class="n">Map</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">map</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">HashMap</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;&gt;</span><span class="p">();</span>
+<span class="n">Iterator</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;</span><span class="w"> </span><span class="n">iterator</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">users</span><span class="p">.</span><span class="na">iterator</span><span class="p">();</span>
+
+<span class="c1">// ■ 変換後（Java 21 推奨）</span>
+<span class="kd">var</span><span class="w"> </span><span class="n">list</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ArrayList</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="p">();</span>
+<span class="kd">var</span><span class="w"> </span><span class="n">map</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">HashMap</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;&gt;</span><span class="p">();</span>
+<span class="kd">var</span><span class="w"> </span><span class="n">iterator</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">users</span><span class="p">.</span><span class="na">iterator</span><span class="p">();</span>
+<span class="c1">// メソッド引数・フィールドには使用不可（ローカル変数のみ）</span>
+</code></pre></div>
+
+<h3 id="11-2-stream-api-java-8">11-2. Stream API の活用（Java 8+）</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 変換前（Java 7）</span>
+<span class="n">List</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">names</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ArrayList</span><span class="o">&lt;&gt;</span><span class="p">();</span>
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">User</span><span class="w"> </span><span class="n">user</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">users</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">user</span><span class="p">.</span><span class="na">isEnabled</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">names</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="n">user</span><span class="p">.</span><span class="na">getUserName</span><span class="p">().</span><span class="na">toUpperCase</span><span class="p">());</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+<span class="n">Collections</span><span class="p">.</span><span class="na">sort</span><span class="p">(</span><span class="n">names</span><span class="p">);</span>
+
+<span class="c1">// ■ 変換後（Java 21）</span>
+<span class="n">List</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">names</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">users</span><span class="p">.</span><span class="na">stream</span><span class="p">()</span>
+<span class="w">        </span><span class="p">.</span><span class="na">filter</span><span class="p">(</span><span class="n">User</span><span class="p">::</span><span class="n">isEnabled</span><span class="p">)</span>
+<span class="w">        </span><span class="p">.</span><span class="na">map</span><span class="p">(</span><span class="n">user</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">user</span><span class="p">.</span><span class="na">getUserName</span><span class="p">().</span><span class="na">toUpperCase</span><span class="p">())</span>
+<span class="w">        </span><span class="p">.</span><span class="na">sorted</span><span class="p">()</span>
+<span class="w">        </span><span class="p">.</span><span class="na">collect</span><span class="p">(</span><span class="n">Collectors</span><span class="p">.</span><span class="na">toList</span><span class="p">());</span><span class="w">  </span><span class="c1">// または .toList()（Java 16+）</span>
+</code></pre></div>
+
+<h3 id="11-3-optional-java-8">11-3. Optional の活用（Java 8+）</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 変換前（null チェック）</span>
+<span class="n">User</span><span class="w"> </span><span class="n">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userDao</span><span class="p">.</span><span class="na">findById</span><span class="p">(</span><span class="n">userId</span><span class="p">);</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">user</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">RuntimeException</span><span class="p">(</span><span class="s">&quot;ユーザーが見つかりません&quot;</span><span class="p">);</span>
+<span class="p">}</span>
+<span class="n">String</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">user</span><span class="p">.</span><span class="na">getUserName</span><span class="p">();</span>
+
+<span class="c1">// ■ 変換後</span>
+<span class="n">User</span><span class="w"> </span><span class="n">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userRepository</span><span class="p">.</span><span class="na">findById</span><span class="p">(</span><span class="n">userId</span><span class="p">)</span>
+<span class="w">        </span><span class="p">.</span><span class="na">orElseThrow</span><span class="p">(()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">EntityNotFoundException</span><span class="p">(</span><span class="s">&quot;ユーザーが見つかりません: &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">userId</span><span class="p">));</span>
+<span class="n">String</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">user</span><span class="p">.</span><span class="na">getUserName</span><span class="p">();</span>
+</code></pre></div>
+
+<h3 id="11-4-java-15">11-4. テキストブロック（Java 15+）</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 変換前（文字列連結による SQL / JSON）</span>
+<span class="n">String</span><span class="w"> </span><span class="n">sql</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;SELECT u.USER_ID, u.USER_NAME\n&quot;</span><span class="w"> </span><span class="o">+</span>
+<span class="w">             </span><span class="s">&quot;  FROM MYAPP.USERS u\n&quot;</span><span class="w"> </span><span class="o">+</span>
+<span class="w">             </span><span class="s">&quot; WHERE u.ENABLED = 1\n&quot;</span><span class="w"> </span><span class="o">+</span>
+<span class="w">             </span><span class="s">&quot; ORDER BY u.USER_NAME&quot;</span><span class="p">;</span>
+
+<span class="c1">// ■ 変換後（テキストブロック）</span>
+<span class="n">String</span><span class="w"> </span><span class="n">sql</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;&quot;&quot;</span>
+<span class="s">        SELECT u.USER_ID, u.USER_NAME</span>
+<span class="s">          FROM MYAPP.USERS u</span>
+<span class="s">         WHERE u.ENABLED = 1</span>
+<span class="s">         ORDER BY u.USER_NAME</span>
+<span class="s">        &quot;&quot;&quot;</span><span class="p">;</span>
+</code></pre></div>
+
+<h3 id="11-5-switch-java-14">11-5. Switch 式（Java 14+）</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 変換前</span>
+<span class="n">String</span><span class="w"> </span><span class="n">label</span><span class="p">;</span>
+<span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="n">type</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="s">&quot;A&quot;</span><span class="p">:</span><span class="w"> </span><span class="n">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;管理者&quot;</span><span class="p">;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
+<span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="s">&quot;U&quot;</span><span class="p">:</span><span class="w"> </span><span class="n">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;一般ユーザー&quot;</span><span class="p">;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
+<span class="w">    </span><span class="k">default</span><span class="p">:</span><span class="w">  </span><span class="n">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;不明&quot;</span><span class="p">;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c1">// ■ 変換後</span>
+<span class="n">String</span><span class="w"> </span><span class="n">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="n">type</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="s">&quot;A&quot;</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="s">&quot;管理者&quot;</span><span class="p">;</span>
+<span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="s">&quot;U&quot;</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="s">&quot;一般ユーザー&quot;</span><span class="p">;</span>
+<span class="w">    </span><span class="k">default</span><span class="w">  </span><span class="o">-&gt;</span><span class="w"> </span><span class="s">&quot;不明&quot;</span><span class="p">;</span>
+<span class="p">};</span>
+</code></pre></div>
+
+<h3 id="11-6-recordsjava-16dto">11-6. Records（Java 16+）—DTO の簡略化</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 変換前（Java 7 DTO）</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">UserSummaryDto</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">userId</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">userName</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="nf">UserSummaryDto</span><span class="p">(</span><span class="n">Long</span><span class="w"> </span><span class="n">userId</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">userName</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">userId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userId</span><span class="p">;</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">userName</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userName</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="nf">getUserId</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">userId</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">getUserName</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">userName</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="nd">@Override</span><span class="w"> </span><span class="kd">public</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">equals</span><span class="p">(</span><span class="n">Object</span><span class="w"> </span><span class="n">o</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* ... */</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="nd">@Override</span><span class="w"> </span><span class="kd">public</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">hashCode</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* ... */</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="nd">@Override</span><span class="w"> </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">toString</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* ... */</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="c1">// ■ 変換後（Java 21 Record）</span>
+<span class="c1">// equals, hashCode, toString, getter(userId(), userName()) が自動生成される</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">record</span> <span class="nc">UserSummaryDto</span><span class="p">(</span><span class="n">Long</span><span class="w"> </span><span class="n">userId</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">userName</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+</code></pre></div>
+
+<h3 id="11-7-pattern-matching-instanceofjava-16">11-7. Pattern Matching instanceof（Java 16+）</h3>
+<div class="highlight"><pre><span></span><code><span class="c1">// ■ 変換前</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">obj</span><span class="w"> </span><span class="k">instanceof</span><span class="w"> </span><span class="n">String</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">String</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">String</span><span class="p">)</span><span class="w"> </span><span class="n">obj</span><span class="p">;</span>
+<span class="w">    </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">s</span><span class="p">.</span><span class="na">toUpperCase</span><span class="p">());</span>
+<span class="p">}</span>
+
+<span class="c1">// ■ 変換後</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">obj</span><span class="w"> </span><span class="k">instanceof</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">s</span><span class="p">.</span><span class="na">toUpperCase</span><span class="p">());</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<hr />
+<h2 id="12">12. 設定ファイルの変換</h2>
+<h3 id="12-1-dicon-applicationproperties-configuration">12-1. dicon ファイル → application.properties / @Configuration</h3>
+<div class="highlight"><pre><span></span><code><span class="cm">&lt;!-- ■ 変換前（app.dicon）--&gt;</span>
+<span class="cp">&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;</span>
+<span class="cp">&lt;!DOCTYPE components PUBLIC &quot;-//SEASAR//DTD S2Container 2.4//EN&quot;</span>
+<span class="cp">    &quot;http://www.seasar.org/dtd/components24.dtd&quot;&gt;</span>
+<span class="nt">&lt;components&gt;</span>
+<span class="w">    </span><span class="nt">&lt;include</span><span class="w"> </span><span class="na">path=</span><span class="s">&quot;convention.dicon&quot;</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="nt">&lt;include</span><span class="w"> </span><span class="na">path=</span><span class="s">&quot;jta.dicon&quot;</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="nt">&lt;include</span><span class="w"> </span><span class="na">path=</span><span class="s">&quot;jdbc.dicon&quot;</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="nt">&lt;component</span><span class="w"> </span><span class="na">class=</span><span class="s">&quot;org.seasar.extension.jdbc.manager.JdbcManagerImpl&quot;</span><span class="nt">&gt;</span>
+<span class="w">        </span><span class="nt">&lt;property</span><span class="w"> </span><span class="na">name=</span><span class="s">&quot;maxRows&quot;</span><span class="nt">&gt;</span>0<span class="nt">&lt;/property&gt;</span>
+<span class="w">        </span><span class="nt">&lt;property</span><span class="w"> </span><span class="na">name=</span><span class="s">&quot;fetchSize&quot;</span><span class="nt">&gt;</span>0<span class="nt">&lt;/property&gt;</span>
+<span class="w">        </span><span class="nt">&lt;property</span><span class="w"> </span><span class="na">name=</span><span class="s">&quot;queryTimeout&quot;</span><span class="nt">&gt;</span>0<span class="nt">&lt;/property&gt;</span>
+<span class="w">    </span><span class="nt">&lt;/component&gt;</span>
+<span class="nt">&lt;/components&gt;</span>
+</code></pre></div>
+
+<div class="highlight"><pre><span></span><code><span class="c1"># ■ 変換後（application.properties）</span>
+<span class="na">spring.datasource.url</span><span class="o">=</span><span class="s">jdbc:oracle:thin:@//localhost:1521/XEPDB1</span>
+<span class="na">spring.datasource.username</span><span class="o">=</span><span class="s">myapp_user</span>
+<span class="na">spring.datasource.password</span><span class="o">=</span><span class="s">password</span>
+<span class="na">spring.datasource.hikari.maximum-pool-size</span><span class="o">=</span><span class="s">20</span>
+<span class="na">mybatis.configuration.default-fetch-size</span><span class="o">=</span><span class="s">0</span>
+<span class="na">mybatis.configuration.default-statement-timeout</span><span class="o">=</span><span class="s">0</span>
+</code></pre></div>
+
+<h3 id="12-2-webxml-spring-boot">12-2. web.xml → Spring Boot 自動設定</h3>
+<table>
+<thead>
+<tr>
+<th>web.xml 設定</th>
+<th>Spring Boot 相当</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;servlet&gt;</code> DispatcherServlet</td>
+<td>自動設定（不要）</td>
+</tr>
+<tr>
+<td><code>&lt;filter&gt;</code> CharacterEncodingFilter</td>
+<td><code>server.servlet.encoding.*</code></td>
+</tr>
+<tr>
+<td><code>&lt;session-config&gt;</code></td>
+<td><code>server.servlet.session.timeout</code></td>
+</tr>
+<tr>
+<td><code>&lt;error-page&gt;</code></td>
+<td><code>@ControllerAdvice</code> / <code>ErrorController</code></td>
+</tr>
+<tr>
+<td><code>&lt;security-constraint&gt;</code></td>
+<td><code>SecurityConfig.java</code></td>
+</tr>
+<tr>
+<td><code>&lt;context-param&gt;</code></td>
+<td><code>application.properties</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="13">13. 自動変換ツールの適用ルール</h2>
+<h3 id="13-1-openrewrite">13-1. OpenRewrite による自動変換</h3>
+<p>以下のレシピを <code>pom.xml</code> に設定済み（<code>mvn rewrite:run</code> で実行）:</p>
+<table>
+<thead>
+<tr>
+<th>レシピ</th>
+<th>変換内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>UpgradeToJava21</code></td>
+<td>Java 7→21 の言語仕様変換（型推論、Stream API等）</td>
+</tr>
+<tr>
+<td><code>JavaxMigrationToJakarta</code></td>
+<td>javax.<em> → jakarta.</em> の一括変換</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="c1"># 自動変換の実行</span>
+mvn<span class="w"> </span>rewrite:run
+
+<span class="c1"># 変更内容の確認</span>
+git<span class="w"> </span>diff<span class="w"> </span>src/
+
+<span class="c1"># コンパイルエラーがないか確認</span>
+mvn<span class="w"> </span>clean<span class="w"> </span>compile
+</code></pre></div>
+
+<h3 id="13-2">13-2. 手動対応が必要な項目</h3>
+<p>OpenRewrite では自動変換できないため手動対応が必要なもの：</p>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>理由</th>
+<th>対応方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@Execute</code> → <code>@GetMapping</code> / <code>@PostMapping</code></td>
+<td>SAStruts 固有の意味論</td>
+<td>画面設計に基づいて手動変換</td>
+</tr>
+<tr>
+<td>S2Dao の SQL ファイル</td>
+<td>MyBatis XML への変換は意味論が変わる</td>
+<td>SQLを確認しながら手動変換</td>
+</tr>
+<tr>
+<td><code>ActionForm</code> → DTO</td>
+<td>フィールドの public/private 変更</td>
+<td>手動で変換</td>
+</tr>
+<tr>
+<td><code>ActionMessages</code> → <code>RedirectAttributes</code></td>
+<td>設計判断が必要</td>
+<td>手動で変換</td>
+</tr>
+<tr>
+<td>dicon ファイル</td>
+<td>Bean 定義の意図を解釈する必要がある</td>
+<td>手動で <code>@Configuration</code> に変換</td>
+</tr>
+<tr>
+<td>カスタムバリデーター</td>
+<td>SAStruts 固有の API</td>
+<td>Jakarta Validation で再実装</td>
+</tr>
+</tbody>
+</table>
+<h3 id="13-3">13-3. 変換作業の推奨順序</h3>
+<div class="highlight"><pre><span></span><code>Step 1: mvn rewrite:run  （自動変換：Java21移行 + javax→jakarta）
+Step 2: mvn clean compile  （コンパイルエラー確認）
+Step 3: 手動変換（Action→Controller, Form, DAO など）
+Step 4: mvn test  （テスト実行・確認）
+</code></pre></div>
+
+<blockquote>
+<p>⚠️ OpenRewrite の <code>JavaxMigrationToJakarta</code> レシピが javax→jakarta 変換を行うため、<br />
+<code>replace_javax_to_jakarta.sh</code> は OpenRewrite で変換しきれなかった箇所の<br />
+補完用として使用してください。両方を同時に実行する必要はありません。</p>
+<p>⚠️ <strong>変換してはいけない javax パッケージ（Java SE に属する）:</strong><br />
+<code>javax.sql.*</code> / <code>javax.naming.*</code> / <code>javax.net.*</code> / <code>javax.swing.*</code> /<br />
+<code>javax.sound.*</code> / <code>javax.imageio.*</code> / <code>javax.xml.parsers.*</code> /<br />
+<code>javax.xml.transform.*</code> / <code>javax.crypto.*</code> / <code>javax.security.auth.*</code></p>
+</blockquote>
+    </div>
+    <div class="page-nav">
+<a href="06_phase6_cutover.html"><span class="label">← 前へ</span><span class="title">Phase6: カットオーバー</span></a>
+<a href="mapping_table.html" class="next"><span class="label">次へ →</span><span class="title">対応表</span></a>
+</div>
+    <div class="footer">
+      SAStruts / Java 7 / Oracle 11g → Java 21 / Spring Boot 3.x / Oracle 21c 移行ガイド
+    </div>
+  </div>
+</div>
+</body>
+</html>

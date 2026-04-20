@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phase1: 事前調査 - SAStruts移行ガイド</title>
+<style>
+:root {
+  --primary: #0969da;
+  --primary-dark: #0550ae;
+  --bg: #ffffff;
+  --bg-secondary: #f6f8fa;
+  --bg-tertiary: #eef1f5;
+  --text: #1f2328;
+  --text-secondary: #656d76;
+  --border: #d0d7de;
+  --code-bg: #f0f3f6;
+  --accent-green: #1a7f37;
+  --accent-red: #cf222e;
+  --accent-orange: #bc4c00;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-md: 0 4px 6px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.06);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans JP', Helvetica, Arial, sans-serif;
+  color: var(--text);
+  background: var(--bg-secondary);
+  line-height: 1.7;
+  font-size: 15px;
+}
+
+/* ── サイドバー ── */
+.layout { display: flex; min-height: 100vh; }
+
+.sidebar {
+  width: 280px;
+  min-width: 280px;
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+  padding: 24px 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  z-index: 10;
+}
+
+.sidebar-header {
+  padding: 0 20px 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+
+.sidebar-header h2 {
+  font-size: 16px;
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sidebar-header h2::before {
+  content: '🔄';
+  font-size: 20px;
+}
+
+.sidebar-header p {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.sidebar nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  text-decoration: none;
+  color: var(--text);
+  font-size: 13.5px;
+  border-left: 3px solid transparent;
+  transition: all .15s;
+}
+
+.sidebar nav a:hover {
+  background: var(--bg-secondary);
+  color: var(--primary);
+}
+
+.sidebar nav a.active {
+  background: #ddf4ff;
+  color: var(--primary);
+  border-left-color: var(--primary);
+  font-weight: 600;
+}
+
+.sidebar nav a .badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 24px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.badge-overview { background: #6e7781; }
+.badge-phase1  { background: #0969da; }
+.badge-phase2  { background: #8250df; }
+.badge-phase3  { background: #bf3989; }
+.badge-phase4  { background: #bc4c00; }
+.badge-phase5  { background: #1a7f37; }
+.badge-phase6  { background: #cf222e; }
+.badge-spec    { background: #0550ae; }
+.badge-table   { background: #6e7781; }
+
+/* ── メインコンテンツ ── */
+.main {
+  flex: 1;
+  padding: 40px 48px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.content-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 48px 56px;
+  box-shadow: var(--shadow);
+}
+
+/* ── 見出し ── */
+.content-card h1 {
+  font-size: 28px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--primary);
+  margin-bottom: 28px;
+  color: var(--text);
+}
+
+.content-card h2 {
+  font-size: 22px;
+  margin-top: 40px;
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+
+.content-card h3 {
+  font-size: 18px;
+  margin-top: 28px;
+  margin-bottom: 12px;
+  color: var(--primary-dark);
+}
+
+.content-card h4 {
+  font-size: 15px;
+  margin-top: 20px;
+  margin-bottom: 8px;
+  color: var(--text);
+}
+
+/* ── テーブル ── */
+.content-card table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0 24px;
+  font-size: 14px;
+}
+
+.content-card thead th {
+  background: var(--bg-tertiary);
+  padding: 10px 14px;
+  text-align: left;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.content-card tbody td {
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.content-card tbody tr:nth-child(even) {
+  background: var(--bg-secondary);
+}
+
+.content-card tbody tr:hover {
+  background: #ddf4ff;
+}
+
+/* ── コードブロック ── */
+.content-card pre {
+  background: #1b1f23;
+  color: #e6edf3;
+  border-radius: 8px;
+  padding: 18px 22px;
+  overflow-x: auto;
+  margin: 14px 0 20px;
+  font-size: 13px;
+  line-height: 1.55;
+  box-shadow: var(--shadow);
+}
+
+.content-card code {
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 0.9em;
+}
+
+.content-card :not(pre) > code {
+  background: var(--code-bg);
+  padding: 2px 7px;
+  border-radius: 5px;
+  color: #0550ae;
+  border: 1px solid #d0d7de;
+}
+
+/* ── リスト ── */
+.content-card ul, .content-card ol {
+  margin: 8px 0 16px;
+  padding-left: 28px;
+}
+
+.content-card li {
+  margin-bottom: 5px;
+}
+
+/* ── 段落 ── */
+.content-card p {
+  margin-bottom: 14px;
+}
+
+/* ── 引用 ── */
+.content-card blockquote {
+  border-left: 4px solid var(--primary);
+  background: #ddf4ff;
+  padding: 14px 20px;
+  margin: 16px 0;
+  border-radius: 0 8px 8px 0;
+  color: #24292f;
+}
+
+.content-card blockquote p {
+  margin-bottom: 4px;
+}
+
+/* ── hr ── */
+.content-card hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 32px 0;
+}
+
+/* ── リンク ── */
+.content-card a {
+  color: var(--primary);
+  text-decoration: none;
+}
+.content-card a:hover {
+  text-decoration: underline;
+}
+
+/* ── ナビゲーション (前へ/次へ) ── */
+.page-nav {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 40px;
+  gap: 16px;
+}
+
+.page-nav a {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-decoration: none;
+  color: var(--text);
+  min-width: 200px;
+  transition: all .15s;
+  box-shadow: var(--shadow);
+}
+
+.page-nav a:hover {
+  border-color: var(--primary);
+  box-shadow: var(--shadow-md);
+}
+
+.page-nav a .label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.page-nav a .title {
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.page-nav .next { text-align: right; margin-left: auto; }
+
+/* ── フッター ── */
+.footer {
+  text-align: center;
+  padding: 20px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 40px;
+}
+
+/* ── ASCII art / diagram ── */
+.content-card pre code {
+  color: #e6edf3;
+}
+
+/* ── レスポンシブ ── */
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .main { padding: 20px 16px; }
+  .content-card { padding: 24px 20px; }
+}
+
+@media print {
+  .sidebar { display: none; }
+  .main { padding: 0; max-width: 100%; }
+  .content-card { box-shadow: none; border: none; padding: 0; }
+  .page-nav { display: none; }
+}
+
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h2>移行ガイド</h2>
+      <p>SAStruts → Spring Boot 3.x</p>
+    </div>
+    <nav>
+      <a href="index.html"><span class="badge badge-overview">概要</span>移行ガイド概要</a>
+<a href="01_phase1_investigation.html" class="active"><span class="badge badge-phase1">P1</span>Phase1: 事前調査</a>
+<a href="02_phase2_java_migration.html"><span class="badge badge-phase2">P2</span>Phase2: Java移行</a>
+<a href="03_phase3_oracle_migration.html"><span class="badge badge-phase3">P3</span>Phase3: Oracle移行</a>
+<a href="04_phase4_fw_migration.html"><span class="badge badge-phase4">P4</span>Phase4: FW移行</a>
+<a href="05_phase5_testing.html"><span class="badge badge-phase5">P5</span>Phase5: テスト</a>
+<a href="06_phase6_cutover.html"><span class="badge badge-phase6">P6</span>Phase6: カットオーバー</a>
+<a href="java_conversion_spec.html"><span class="badge badge-spec">仕様</span>Java変換仕様書</a>
+<a href="mapping_table.html"><span class="badge badge-table">表</span>対応表</a>
+    </nav>
+  </aside>
+  <div class="main">
+    <div class="content-card">
+      <h1 id="1">フェーズ1: 事前調査・依存関係の棚卸し</h1>
+<h2 id="_1">目的</h2>
+<p>移行前に現行システムの全体像を把握し、移行リスクを特定する。</p>
+<hr />
+<h2 id="1-1">1-1. アプリケーション構成の確認</h2>
+<h3 id="_2">チェックリスト</h3>
+<div class="highlight"><pre><span></span><code>□ デプロイ形式（WAR / EAR）
+□ モジュール数（サブプロジェクトの数）
+□ 画面（Action）数
+□ バッチ処理の有無・件数
+□ 外部システム連携（Web API / Web サービス / ファイル連携）
+□ スケジューラー（Quartz 等）の有無
+□ 帳票出力（JasperReports / iText 等）の有無
+□ 認証方式（フォーム認証 / LDAP / SAML 等）
+</code></pre></div>
+
+<h3 id="_3">ライブラリ一覧の取得</h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># WEB-INF/lib の jar ファイルを一覧化</span>
+find<span class="w"> </span>WEB-INF/lib<span class="w"> </span>-name<span class="w"> </span><span class="s2">&quot;*.jar&quot;</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span>&gt;<span class="w"> </span>target/lib_list.txt
+
+<span class="c1"># Maven 依存関係ツリーを出力</span>
+mvn<span class="w"> </span>dependency:tree<span class="w"> </span>-Doutput<span class="o">=</span>target/dependency_tree.txt
+
+<span class="c1"># 各 jar のバージョンを確認</span>
+find<span class="w"> </span>WEB-INF/lib<span class="w"> </span>-name<span class="w"> </span><span class="s2">&quot;*.jar&quot;</span><span class="w"> </span>-exec<span class="w"> </span>sh<span class="w"> </span>-c<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="s1">&#39;echo &quot;$1: $(unzip -p &quot;$1&quot; META-INF/MANIFEST.MF 2&gt;/dev/null | grep -E &quot;Implementation-Version|Bundle-Version&quot; | head -1)&quot;&#39;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>_<span class="w"> </span><span class="o">{}</span><span class="w"> </span><span class="se">\;</span><span class="w"> </span>&gt;<span class="w"> </span>target/jar_versions.txt
+</code></pre></div>
+
+<hr />
+<h2 id="1-2-sastruts-seasar2">1-2. SAStruts / Seasar2 依存ライブラリの確認</h2>
+<p>移行対象となる主要ライブラリと移行先：</p>
+<table>
+<thead>
+<tr>
+<th>旧ライブラリ</th>
+<th>バージョン</th>
+<th>移行先</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sastruts-*.jar</code></td>
+<td>1.0.x</td>
+<td>Spring MVC</td>
+</tr>
+<tr>
+<td><code>s2-tiger-*.jar</code></td>
+<td>2.4.x</td>
+<td>Spring Framework</td>
+</tr>
+<tr>
+<td><code>s2jdbc-gen-*.jar</code></td>
+<td>-</td>
+<td>Spring Data JPA / Flyway</td>
+</tr>
+<tr>
+<td><code>s2dao-*.jar</code></td>
+<td>-</td>
+<td>MyBatis</td>
+</tr>
+<tr>
+<td><code>doma-*.jar</code></td>
+<td>-</td>
+<td>Doma 2.x（継続可）</td>
+</tr>
+<tr>
+<td><code>ognl-*.jar</code></td>
+<td>-</td>
+<td>Spring EL</td>
+</tr>
+<tr>
+<td><code>struts-*.jar</code></td>
+<td>1.2.x</td>
+<td>Spring MVC</td>
+</tr>
+<tr>
+<td><code>commons-validator-*.jar</code></td>
+<td>-</td>
+<td>Jakarta Bean Validation</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="1-3">1-3. 調査ツールの実行</h2>
+<h3 id="a-apiapi">(a) 非推奨API・削除済みAPI の検出</h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># スクリプトを実行</span>
+chmod<span class="w"> </span>+x<span class="w"> </span>scripts/check_deprecated_api.sh
+./scripts/check_deprecated_api.sh<span class="w"> </span>target/myapp.jar<span class="w"> </span>src/main/java
+</code></pre></div>
+
+<h3 id="b-openrewrite">(b) OpenRewrite による事前分析</h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># 変更なしでレポートだけ出力（DRY RUN）</span>
+mvn<span class="w"> </span>rewrite:dryRun
+
+<span class="c1"># 対象レシピを指定して実行</span>
+mvn<span class="w"> </span>rewrite:run<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-Drewrite.activeRecipes<span class="o">=</span>org.openrewrite.java.migrate.UpgradeToJava21
+</code></pre></div>
+
+<h3 id="c-owasp">(c) OWASP 依存チェック（脆弱性スキャン）</h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># 旧ライブラリの脆弱性を確認</span>
+mvn<span class="w"> </span>org.owasp:dependency-check-maven:check
+<span class="c1"># レポート: target/dependency-check-report.html</span>
+</code></pre></div>
+
+<hr />
+<h2 id="1-4">1-4. 移行難易度の評価</h2>
+<p>各コンポーネントの移行難易度を評価して優先順位を決める：</p>
+<table>
+<thead>
+<tr>
+<th>コンポーネント</th>
+<th>移行難易度</th>
+<th>移行方針</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>単純な画面（一覧・詳細）</td>
+<td>低</td>
+<td>Action → Controller へ変換</td>
+</tr>
+<tr>
+<td>検索画面（動的SQL）</td>
+<td>中</td>
+<td>MyBatis で SQL 移植</td>
+</tr>
+<tr>
+<td>ファイルアップロード</td>
+<td>低</td>
+<td>Spring の MultipartFile 使用</td>
+</tr>
+<tr>
+<td>PDF帳票出力</td>
+<td>中</td>
+<td>JasperReports は継続可</td>
+</tr>
+<tr>
+<td>バッチ処理</td>
+<td>高</td>
+<td>Spring Batch への移行を検討</td>
+</tr>
+<tr>
+<td>外部WebサービスIF</td>
+<td>中</td>
+<td>Spring RestTemplate / WebClient</td>
+</tr>
+<tr>
+<td>認証・認可</td>
+<td>高</td>
+<td>Spring Security へ移行</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="1-5">1-5. 作業量見積もり</h2>
+<div class="highlight"><pre><span></span><code>移行ボリューム例:
+  - 画面（Action クラス）数 × 2〜4時間 = Controller 移行工数
+  - DAOクラス数 × 1〜3時間 = Repository 移行工数
+  - dicon ファイル数 × 0.5〜2時間 = 設定移行工数
+  - JSP ページ数 × 1〜3時間 = Thymeleaf 移行工数
+  - テストクラス数 × 1〜2時間 = JUnit 5 移行工数
+</code></pre></div>
+    </div>
+    <div class="page-nav">
+<a href="index.html"><span class="label">← 前へ</span><span class="title">移行ガイド概要</span></a>
+<a href="02_phase2_java_migration.html" class="next"><span class="label">次へ →</span><span class="title">Phase2: Java移行</span></a>
+</div>
+    <div class="footer">
+      SAStruts / Java 7 / Oracle 11g → Java 21 / Spring Boot 3.x / Oracle 21c 移行ガイド
+    </div>
+  </div>
+</div>
+</body>
+</html>
