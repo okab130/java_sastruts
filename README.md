@@ -107,8 +107,8 @@ mvn clean package -DskipTests
 
 # 3. 起動
 mvn spring-boot:run
-# または
-java -jar target/myapp-1.0.0.jar
+# または（WAR パッケージングのため -SNAPSHOT 付き）
+java -jar target/myapp-1.0.0-SNAPSHOT.war
 
 # 4. ブラウザで確認
 # http://localhost:8080
@@ -117,6 +117,8 @@ java -jar target/myapp-1.0.0.jar
 ---
 
 ## 主要な技術スタック（移行後）
+
+> ※ 以下は検証済みの推奨バージョンです。実際の移行時点での最新安定版を確認してください。
 
 | 分類 | 旧（移行前） | 新（移行後） |
 |------|------------|------------|

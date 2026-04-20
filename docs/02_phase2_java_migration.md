@@ -5,7 +5,8 @@
 | Java バージョン | 主要変更 |
 |--------------|--------|
 | Java 8 | Stream API, Optional, LocalDate/Time, lambda 式 |
-| Java 9 | モジュールシステム (JPMS), `var` 型推論 |
+| Java 9 | モジュールシステム (JPMS) |
+| Java 10 | `var` 型推論（ローカル変数） |
 | Java 11 | HTTP Client API, `String.isBlank()` 等 |
 | Java 17 | Sealed Classes, Pattern Matching (switch) |
 | **Java 21** | Virtual Threads (Project Loom), Record Patterns |

@@ -49,7 +49,13 @@ mvn test -Dtest=UserControllerTest
 mvn test -Dtest=UserControllerTest#index_returnsUserListView
 
 # カバレッジレポートの生成（JaCoCo）
-mvn test jacoco:report
+# ※ pom.xml に jacoco-maven-plugin の設定が必要
+# <plugin>
+#   <groupId>org.jacoco</groupId>
+#   <artifactId>jacoco-maven-plugin</artifactId>
+#   <version>0.8.12</version>
+# </plugin>
+mvn org.jacoco:jacoco-maven-plugin:prepare-agent test org.jacoco:jacoco-maven-plugin:report
 # レポート: target/site/jacoco/index.html
 ```
 
@@ -105,12 +111,19 @@ class UserIntegrationTest {
     private TestRestTemplate restTemplate;
 
     @Test
-    @DisplayName("ユーザー一覧画面が200を返す")
-    void userListPage_returns200() {
+    @DisplayName("ログイン画面が200を返す")
+    void loginPage_returns200() {
         ResponseEntity<String> response = restTemplate
-                .withBasicAuth("admin", "password")
-                .getForEntity("/user", String.class);
+                .getForEntity("/login", String.class);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    @DisplayName("認証なしでユーザー一覧にアクセスするとログインにリダイレクトされる")
+    void userListPage_redirectsToLogin_whenUnauthenticated() {
+        ResponseEntity<String> response = restTemplate
+                .getForEntity("/user", String.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FOUND);
     }
 }
 ```

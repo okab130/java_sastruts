@@ -30,7 +30,7 @@
 □ アプリケーションデプロイ完了
 □ 接続設定の確認（DB接続、外部システム）
 □ ログ出力の確認
-□ Actuator ヘルスチェック確認
+□ Actuator ヘルスチェック確認（SecurityConfig でアクセス許可済み）
    curl http://new-server:8080/myapp/actuator/health
 □ 主要画面の表示確認（スモークテスト）
 □ ロールバック手順の確認

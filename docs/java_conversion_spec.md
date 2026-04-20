@@ -900,9 +900,17 @@ OpenRewrite では自動変換できないため手動対応が必要なもの�
 ### 13-3. 変換作業の推奨順序
 
 ```
-Step 1: mvn rewrite:run  （自動変換）
-Step 2: scripts/replace_javax_to_jakarta.sh src/main/java  （javax→jakarta）
-Step 3: mvn clean compile  （コンパイルエラー確認）
-Step 4: 手動変換（Action→Controller, Form, DAO など）
-Step 5: mvn test  （テスト実行・確認）
+Step 1: mvn rewrite:run  （自動変換：Java21移行 + javax→jakarta）
+Step 2: mvn clean compile  （コンパイルエラー確認）
+Step 3: 手動変換（Action→Controller, Form, DAO など）
+Step 4: mvn test  （テスト実行・確認）
 ```
+
+> ⚠️ OpenRewrite の `JavaxMigrationToJakarta` レシピが javax→jakarta 変換を行うため、
+> `replace_javax_to_jakarta.sh` は OpenRewrite で変換しきれなかった箇所の
+> 補完用として使用してください。両方を同時に実行する必要はありません。
+
+> ⚠️ **変換してはいけない javax パッケージ（Java SE に属する）:**
+> `javax.sql.*` / `javax.naming.*` / `javax.net.*` / `javax.swing.*` /
+> `javax.sound.*` / `javax.imageio.*` / `javax.xml.parsers.*` /
+> `javax.xml.transform.*` / `javax.crypto.*` / `javax.security.auth.*`

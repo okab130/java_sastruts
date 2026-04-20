@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ja">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>ユーザー編集</title>
+    <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}"/>
+</head>
+<body>
+<div class="container mt-4">
+    <h1>ユーザー編集</h1>
+
+    <form th:action="@{/user/{id}/edit(id=${userForm.userId})}"
+          th:object="${userForm}" method="post" style="max-width: 600px;">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+        <div class="mb-3">
+            <label for="userName" class="form-label">ユーザー名 <span class="text-danger">*</span></label>
+            <input type="text" class="form-control"
+                   th:class="${#fields.hasErrors('userName')} ? 'form-control is-invalid' : 'form-control'"
+                   id="userName" th:field="*{userName}"/>
+            <div class="invalid-feedback" th:if="${#fields.hasErrors('userName')}"
+                 th:errors="*{userName}"></div>
+        </div>
+
+        <div class="mb-3">
+            <label for="email" class="form-label">メールアドレス <span class="text-danger">*</span></label>
+            <input type="email" class="form-control"
+                   th:class="${#fields.hasErrors('email')} ? 'form-control is-invalid' : 'form-control'"
+                   id="email" th:field="*{email}"/>
+            <div class="invalid-feedback" th:if="${#fields.hasErrors('email')}"
+                 th:errors="*{email}"></div>
+        </div>
+
+        <div class="mb-3">
+            <label for="department" class="form-label">部署</label>
+            <input type="text" class="form-control" id="department" th:field="*{department}"/>
+        </div>
+
+        <div class="mt-3">
+            <button type="submit" class="btn btn-primary">更新</button>
+            <a th:href="@{/user/{id}(id=${userForm.userId})}" class="btn btn-secondary">キャンセル</a>
+        </div>
+    </form>
+</div>
+</body>
+</html>

@@ -63,7 +63,11 @@ public class UserForm {
     /**
      * パスワード（登録時のみ使用）。
      * 旧: @Required + @Minlength(8) + @MaxLength(50)
+     *
+     * <p>注意: 登録時は必須。更新時は空の場合パスワード変更なしとする場合は
+     * バリデーショングループで制御する。
      */
+    @NotBlank(message = "パスワードを入力してください")
     @Size(min = 8, max = 50, message = "パスワードは8文字以上50文字以内で入力してください")
     private String password;
 }

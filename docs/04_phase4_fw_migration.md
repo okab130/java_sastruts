@@ -172,7 +172,7 @@ src/main/resources/mybatis/mapper/UserMapper.xml
 | S2Dao 記法 | MyBatis 記法 |
 |-----------|------------|
 | `/*paramName*/0` | `#{paramName}` |
-| `/*%starts(paramName)*/''` | `LIKE '%' \|\| #{paramName} \|\| '%'` |
+| `/*%starts(paramName)*/''` | `LIKE #{paramName} \|\| '%'` |
 | `-- IF paramName != null` / `-- END` | `<if test="paramName != null">` / `</if>` |
 | `-- BEGIN` | `<where>` タグ |
 
@@ -180,7 +180,23 @@ src/main/resources/mybatis/mapper/UserMapper.xml
 
 ## 4-5. JSP → Thymeleaf の移行
 
-JSP を継続利用する場合は `spring-boot-starter-tomcat` + JSTL 対応で動作可能。
+JSP を継続利用する場合は追加の依存ライブラリが必要（Spring Boot 3.x / Jakarta EE 対応）：
+
+```xml
+<!-- pom.xml に追加（JSP を継続利用する場合のみ）-->
+<dependency>
+    <groupId>org.apache.tomcat.embed</groupId>
+    <artifactId>tomcat-embed-jasper</artifactId>
+    <scope>provided</scope>
+</dependency>
+<dependency>
+    <groupId>org.glassfish.web</groupId>
+    <artifactId>jakarta.servlet.jsp.jstl</artifactId>
+</dependency>
+```
+
+> ⚠️ 実行可能 JAR では JSP に制限があるため、WAR パッケージング + 外部 Tomcat 10.x を推奨。
+
 長期的には Thymeleaf への移行を推奨。
 
 ```bash

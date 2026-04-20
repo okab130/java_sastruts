@@ -32,7 +32,7 @@ import org.springframework.stereotype.Repository;
  *   <li>{@code extends Dao} → {@code extends JpaRepository}</li>
  *   <li>基本CRUD（findById, save, deleteById 等）は自動生成される</li>
  *   <li>カスタムクエリは {@code @Query} アノテーションで JPQL/ネイティブSQL を記述</li>
- *   <li>S2Dao の {@code /*コメント*/} 記法 → JPQL の {@code :paramName} 記法</li>
+ *   <li>S2Dao の {@code /*コメント&#42;/} 記法 → JPQL の {@code :paramName} 記法</li>
  * </ul>
  */
 @Repository

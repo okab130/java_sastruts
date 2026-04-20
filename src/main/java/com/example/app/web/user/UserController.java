@@ -105,8 +105,10 @@ public class UserController {
     @PostMapping
     public String create(@Valid @ModelAttribute UserForm userForm,
                          BindingResult result,
+                         Model model,
                          RedirectAttributes redirectAttributes) {
         if (result.hasErrors()) {
+            model.addAttribute("users", userService.findAll());
             return "user/index";
         }
         userService.create(userForm);
